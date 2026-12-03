@@ -6,12 +6,16 @@ public sealed partial class HeadlessMatch
     private Func<JValue,JValue[],JValue[]>? orderedTriggers {get;set;}
     private Func<string,int,int,int>? announcedNumber {get;set;}
     private Func<int[],int>? announcedPayableX {get;set;}
+    private Func<JValue,int,List<int>,int>? botPayableX {get;set;}
+    private Func<JValue,int,int,int,int?>? botResourceX {get;set;}
     private Func<JValue,bool>? targetsAfterAnnouncement {get;set;}
     private Func<JValue,JValue,JValue,bool>? acceptLifePayment {get;set;}
+    private Func<JValue,JValue[],int,bool>? canOfferBotLifeCost;
     private Func<JValue,JValue[],JValue>? chooseBotTarget;
+    private Func<JValue,bool>? usesTacticalTargets;
     private Func<JValue,int,int,int>? chooseBotTargetCount;
-    private Func<JValue,JValue,JValue,bool,bool,bool>? payBotMana;
-    private Func<JValue,int>? availableBotMana;
+    private Func<JValue,JValue,JValue,bool,bool,int,bool>? payBotMana;
+    private Func<JValue,int,int>? availableBotMana;
     private readonly Dictionary<int,JValue[]> delvePlans=[];
     private JValue delveAbility;
     private bool probingDelve;
@@ -21,7 +25,7 @@ public sealed partial class HeadlessMatch
         JHostResult Done(JValue v=default)=>JHostResult.Complete(v);
         void Bind(string name,Func<JValue,JValue[],JValue> body)=>g.SetDecision(name,(ctrl,a)=>Done(body(ctrl,a)));
         foreach(string notification in new[]{"reveal","notifyOfValue","revealAnte","revealAISkipCards","revealUnsupported","autoPassCancel","awaitNextInput","cancelAwaitNextInput"})
-            Bind(notification,(ctrl,a)=>{g.Trace.Add("HOST notification "+notification);return default;});
+            Bind(notification,(ctrl,a)=>{g.RecordTrace("HOST notification "+notification);return default;});
         foreach(string confirmation in new[]{"confirmTrigger","confirmReplacementEffect","confirmAction","confirmPayment","confirmStaticApplication","chooseBinary","mulliganKeepHand","willPutCardOnTop"})
             Bind(confirmation,(ctrl,a)=>JValue.I(tape.Choose(confirmation+":"+ControllerSeat(ctrl),["no","yes"])));
         foreach(string select in new[]{"chooseManaFromPool","chooseSingleReplacementEffect","chooseSingleStaticAbility","chooseSingleSpellForEffect","chooseStartingHand","chooseCounterType","chooseKeywordForPump","chooseRollToIgnore","chooseRollToModify"})
@@ -30,7 +34,7 @@ public sealed partial class HeadlessMatch
             var offered=Items(a[0]);
             // Effects such as the untap-step restriction can consume their last eligible option before asking.
             if(offered.Length==0){
-                g.Trace.Add("HOST no eligible entity for effect");
+                g.RecordTrace("HOST no eligible entity for effect");
                 return default;
             }
             return Pick("chooseSingleEntityForEffect",offered);
@@ -48,9 +52,8 @@ public sealed partial class HeadlessMatch
         Bind("specifyManaCombo",(ctrl,a)=>ChooseManaCombo(a[1],a[2].Int,a[3].Int!=0));
         Bind("chooseColors",(ctrl,a)=>ChooseColorSet(a[4],a[2].Int,a[3].Int));
         Bind("getAbilityToPlay",(ctrl,a)=>{
-            var offered=Items(a[1]);
-            if(offered.Length>1)offered=offered.Where(sa=>CanFundVariant(sa,ControllerSeat(ctrl))).ToArray();
-            return Pick("ability",offered);
+            var offered=CastChoices(a[0],a[1],ControllerSeat(ctrl));
+            return offered.Length==0?default:Pick("ability",offered);
         });
         Bind("chooseStartingPlayer",(ctrl,a)=>Pick("starting player",g.Players.ToArray()));
         foreach(string choice in new[]{"chooseColor","chooseColorAllowColorless"})Bind(choice,(ctrl,a)=>{var colors=Items(C(a[2],"getOrderedColors","()Ljava/util/Collection;")).ToList();if(choice=="chooseColorAllowColorless"&&!B(a[2],"isColorless"))colors.Add(g.Enum("forge/card/MagicColor$Color","COLORLESS"));return C(Pick(choice,colors.ToArray()),"getColorMask","()B");});
@@ -65,8 +68,7 @@ public sealed partial class HeadlessMatch
                 int copies=mana.Reference==null?0:C(mana,"getAmountOfX","()I").Int;
                 if(copies>0){
                     int seat=ControllerSeat(ctrl);
-                    var estimate=seat==0?availableTableMana:availableBotMana;
-                    int available=estimate?.Invoke(a[0])??g.ManaCount(seat);
+                    int available=(seat==0?availableTableMana?.Invoke(a[0]):availableBotMana?.Invoke(a[0],seat))??g.ManaCount(seat);
                     max=Math.Min(max,Math.Max(min,available/copies));
                     var payable=new List<int>();
                     try {
@@ -76,8 +78,9 @@ public sealed partial class HeadlessMatch
                         }
                     }finally{C(a[0],"setXManaCostPaid","(Ljava/lang/Integer;)V",previous);}
                     return payable.Count==0?default:g.Rt.BoxInt(announcedPayableX!=null&&seat==0?announcedPayableX(payable.ToArray()):
-                        seat==1&&availableBotMana!=null?payable[payable.Count-1]:tape.Pick("payable announced X",payable.ToArray(),x=>x.ToString()));
+                        seat>0&&availableBotMana!=null?(botPayableX?.Invoke(a[0],seat,payable)??payable[payable.Count-1]):tape.Pick("payable announced X",payable.ToArray(),x=>x.ToString()));
                 }
+                if(max>=min&&botResourceX?.Invoke(a[0],ControllerSeat(ctrl),min,max) is int value)return g.Rt.BoxInt(value);
             }
             return max<min?default:g.Rt.BoxInt(announcedNumber!=null&&ControllerSeat(ctrl)==0?announcedNumber(name,min,max):tape.ChooseInteger("announce "+name,min,max));
         });
@@ -132,6 +135,9 @@ public sealed partial class HeadlessMatch
         Bind("orderAttackers",(ctrl,a)=>Cards(tape.Shuffle("attacker order",Items(a[1]),Label)));
         Bind("chooseSaToActivateFromOpeningHand",(ctrl,a)=>g.Rt.ListOf(Subset("opening abilities",Items(a[0]),0,Items(a[0]).Length)));
         Bind("orderAndPlaySimultaneousSa",(ctrl,a)=>{foreach(var sa in orderedTriggers!=null?orderedTriggers(ctrl,Items(a[0])):tape.Shuffle("trigger order",Items(a[0]),Label)){
+            // Shared turns let one player order the team. Forge delegates each teammate's
+            // entry back to its own controller before they choose targets and put it on the stack.
+            if(input.Version>=3&&g.Players.Count>2&&C(ctrl,"playedByTeammate","(Lforge/game/spellability/SpellAbility;)Z",sa).Int!=0)continue;
             if(input.Version>=3){if(B(sa,"isTrigger")&&!B(sa,"isCopied")){S("forge/game/player/PlaySpellAbility","playSpellAbility","(Lforge/game/player/PlayerController;Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Z",ctrl,g.Players[ControllerSeat(ctrl)],sa);continue;}
                 if(B(sa,"isCopied")){if(B(sa,"isSpell")){var card=C(sa,"getHostCard","()Lforge/game/card/Card;");if(!g.In(card,"Stack"))C(sa,"setHostCard","(Lforge/game/card/Card;)V",C(g.Action,"moveToStack","(Lforge/game/card/Card;Lforge/game/spellability/SpellAbility;)Lforge/game/card/Card;",card,sa));else C(C(g.Game,"getStackZone","()Lforge/game/zone/Zone;"),"add","(Lforge/game/card/Card;)V",card);}if(B(sa,"isMayChooseNewTargets"))C(sa,"setupNewTargets","(Lforge/game/player/Player;)Z",g.Players[ControllerSeat(ctrl)]);}Enqueue(sa);continue;}
             if(!SelectTargets(sa))throw new HostDecisionGap("Mandatory trigger has no selected legal targets: "+Label(sa));Enqueue(sa);}return default;});
@@ -161,7 +167,10 @@ public sealed partial class HeadlessMatch
         Bind("enlistAttackers",(ctrl,a)=>g.Rt.ListOf(Subset("enlist",Items(a[0]),0,Items(a[0]).Length)));
         Bind("payManaCost",(ctrl,a)=>{
             var source=C(a[2],"getHostCard","()Lforge/game/card/Card;");
-            if(C(source,"hasKeyword","(Lforge/game/keyword/Keyword;)Z",g.Enum("forge/game/keyword/Keyword","DELVE")).Int!=0)
+            bool hasDelve=C(source,"hasKeyword","(Lforge/game/keyword/Keyword;)Z",g.Enum("forge/game/keyword/Keyword","DELVE")).Int!=0;
+            // Resolution may compute X from the current board or a previous choice, without a casting announcement.
+            bool resolvesX=a[5].Int!=0&&C(a[0],"countX","()I").Int>0;
+            if(hasDelve||resolvesX)
             {
                 var previous=(delveAbility,assistContribution);delveAbility=a[2];assistContribution=null;
                 try {
@@ -211,7 +220,9 @@ public sealed partial class HeadlessMatch
             // Stack targets have a dedicated legality query. GameObject.canTarget
             // alone does not enforce the target-zone restriction for abilities.
             bool stackAllowed=Items(C(restrictions,"getZone","()Ljava/util/List;")).Any(z=>g.Rt.InspectEnumName(z)=="Stack");
-            candidates.RemoveAll(c=>g.Rt.IsInstance(c.Reference!,"forge/game/card/Card")&&g.In(c,"Stack"));
+            var stackZone=g.Enum("forge/game/zone/ZoneType","Stack");
+            candidates.RemoveAll(c=>g.Rt.IsInstance(c.Reference!,"forge/game/card/Card")&&
+                C(c,"isInZone","(Lforge/game/zone/ZoneType;)Z",stackZone).Int!=0);
             if(stackAllowed)foreach(var instance in Items(g.Stack)){var stacked=C(instance,"getSpellAbility","()Lforge/game/spellability/SpellAbility;");if(C(sa,"canTargetSpellAbility","(Lforge/game/spellability/SpellAbility;)Z",stacked).Int!=0)candidates.Add(stacked);}
             if(filter.Reference!=null)candidates.RemoveAll(c=>C(filter,"test","(Ljava/lang/Object;)Z",c).Int==0);
             int min=C(sa,"getMinTargets","()I").Int,max=Math.Min(C(sa,"getMaxTargets","()I").Int,candidates.Count);
@@ -222,14 +233,26 @@ public sealed partial class HeadlessMatch
             if(divide)max=Math.Min(max,remaining);
             if(max<min)return false;
             var activator=chooseBotTarget==null?default:C(sa,"getActivatingPlayer","()Lforge/game/player/Player;");
-            bool botTarget=activator.Reference!=null&&ReferenceEquals(activator.Reference,g.Players[1].Reference);
+            bool botTarget=activator.Reference!=null&&(usesTacticalTargets?.Invoke(activator)??ReferenceEquals(activator.Reference,g.Players[1].Reference));
             int count=fixedCount??(chooseNumber!=null?chooseNumber("选择目标数量",min,max):
                 botTarget&&chooseBotTargetCount!=null?chooseBotTargetCount(sa,min,max):
                 min+tape.Choose("target count "+Label(sa),Enumerable.Range(min,max-min+1).Select(n=>n.ToString())));
             if(count<min||count>max)return false;
+            // For a simple priority quote the board and target set have not changed
+            // since Forge checked the card and stack candidates. Player candidates
+            // were checked before applying text changes and still need a fresh check.
+            bool reuseCandidates=checkingActions&&min==1&&max==1&&!divide&&filter.Reference==null&&
+                chooseNumber==null&&chooseTarget==null&&!(botTarget&&chooseBotTargetCount!=null)&&
+                g.Rt.StringValue(C(restrictions,"getMinTargets","()Ljava/lang/String;"))=="1"&&
+                g.Rt.StringValue(C(restrictions,"getMaxTargets","()Ljava/lang/String;"))=="1";
             for(int i=0;i<count;i++)
             {
-                var legal=candidates.Where(c=>g.Rt.IsInstance(c.Reference!,"forge/game/spellability/SpellAbility")?stackAllowed&&C(sa,"canTargetSpellAbility","(Lforge/game/spellability/SpellAbility;)Z",c).Int!=0:C(sa,"canTarget","(Lforge/game/GameObject;)Z",c).Int!=0).ToArray();if(legal.Length==0)return false;
+                var legal=candidates.Where(c=>
+                    reuseCandidates&&!g.Rt.IsInstance(c.Reference!,"forge/game/player/Player")||
+                    (g.Rt.IsInstance(c.Reference!,"forge/game/spellability/SpellAbility")
+                        ?stackAllowed&&C(sa,"canTargetSpellAbility","(Lforge/game/spellability/SpellAbility;)Z",c).Int!=0
+                        :C(sa,"canTarget","(Lforge/game/GameObject;)Z",c).Int!=0)).ToArray();
+                if(legal.Length==0)return false;
                 var target=chooseTarget!=null?chooseTarget("选择目标 · "+Label(sa),legal):
                     botTarget?chooseBotTarget!(sa,legal):Pick("target "+Label(sa),legal);
                 if(target.Reference==null){
@@ -314,26 +337,44 @@ public sealed partial class HeadlessMatch
     // The game can yield between cards while the same priority window is open.
     // Batch replays drain this iterator synchronously in the same offer order.
     private IEnumerable<int> CollectActions(int seat,bool botPolicy,List<JValue> legal,Func<JValue,bool>? consider=null,
-        Func<JValue,bool>? considerBattlefield=null) {
+        Func<JValue,bool>? considerBattlefield=null,bool preferHandLand=false) {
         var hand=Zone(seat,"Hand");
         var battlefield=consider!=null?Zone(seat,"Battlefield"):Items(C(g.Game,"getCardsIn",
             "(Lforge/game/zone/ZoneType;)Lforge/game/card/CardCollectionView;",g.Enum("forge/game/zone/ZoneType","Battlefield")));
         IEnumerable<JValue> handOrder=consider==null?hand:hand.OrderByDescending(c=>B(c,"isLand"));
-        var outside=Items(C(g.Players[seat],"getCardsActivatableInExternalZones","(Z)Lforge/game/card/CardCollectionView;",JValue.I(1)));
-        var actionableCards=handOrder.Select(card=>(Card:card,OnBattlefield:false))
-            .Concat(battlefield.Select(card=>(Card:card,OnBattlefield:true)))
-            .Concat(outside.Select(card=>(Card:card,OnBattlefield:false)));
+        JValue[] ExternalCards()=>Items(C(g.Players[seat],"getCardsActivatableInExternalZones",
+            "(Z)Lforge/game/card/CardCollectionView;",JValue.I(1)));
+        IEnumerable<JValue> DeferredExternalCards(){
+            foreach(var card in ExternalCards())yield return card;
+        }
+        var outside=preferHandLand?DeferredExternalCards():ExternalCards();
+        var actionableCards=handOrder.Select(card=>(Card:card,OnBattlefield:false,InHand:true))
+            .Concat(battlefield.Select(card=>(Card:card,OnBattlefield:true,InHand:false)))
+            .Concat(outside.Select(card=>(Card:card,OnBattlefield:false,InHand:false)));
         var seen=new HashSet<int>();
-        foreach(var (card,onBattlefield) in actionableCards){
+        bool canPlayHandLand=false;
+        foreach(var (card,onBattlefield,inHand) in actionableCards){
+            // Quote the rest of the actions once the ally has made its land drop.
+            if(canPlayHandLand&&(!inHand||!B(card,"isLand")))yield break;
             if(!seen.Add(C(card,"getId","()I").Int))continue;
+            // A prepared spell is a separate generated object. A physical card
+            // in hand must use its front, even if its alternate state survived a move.
+            if(inHand&&g.Rt.InspectEnumName(C(card,"getCurrentStateName","()Lforge/card/CardStateName;"))=="PreparedSpell"&&!B(card,"isToken"))
+                C(card,"setState","(Lforge/card/CardStateName;Z)Z",g.Enum("forge/card/CardStateName","Original"),JValue.I(1));
             if(onBattlefield&&considerBattlefield!=null&&!considerBattlefield(card)){
                 yield return 0;
                 continue;
             }
-            var abilities=(onBattlefield?quoteOrdinaryLandAbilities?.Invoke(card,seat):null)??
-                Items(C(card,"getAllPossibleAbilities","(Lforge/game/player/Player;Z)Ljava/util/List;",g.Players[seat],JValue.I(1)));
+            var abilities=onBattlefield?quoteSimpleBattlefieldAbilities?.Invoke(card,seat):null;
+            if(abilities==null){
+                invalidateManaQuote?.Invoke();
+                abilities=Items(C(card,"getAllPossibleAbilities","(Lforge/game/player/Player;Z)Ljava/util/List;",g.Players[seat],JValue.I(1)));
+            }
             foreach(var sa in abilities){
-                if((consider==null||consider(sa))&&(!botPolicy||input.Version<4||ShouldUseUntap(card,sa))&&CanOfferAction(card,sa,seat)&&(!botPolicy||ShouldUseTurnSkipPump(card,sa)))legal.Add(sa);
+                if((consider==null||consider(sa))&&(!botPolicy||input.Version<4||ShouldUseUntap(card,sa))&&CanOfferAction(card,sa,seat)&&(!botPolicy||ShouldUseTurnSkipPump(card,sa))){
+                    legal.Add(sa);
+                    if(preferHandLand&&inHand&&B(sa,"isLandAbility"))canPlayHandLand=true;
+                }
                 yield return 0;
             }
             yield return 0;
@@ -385,30 +426,71 @@ public sealed partial class HeadlessMatch
         return true;
     }
 
-    private Func<JValue,int,JValue[]?>? quoteOrdinaryLandAbilities;
+    private Func<JValue,int,JValue[]?>? quoteSimpleBattlefieldAbilities;
     private Func<JValue,JValue,int,bool?>? quoteOrdinaryManaOffer;
+    private Action? invalidateManaQuote, invalidateFacePreviewManaQuote;
+    private bool CanCastPreparedFace(JValue ability,JValue face,JValue offeredCard=default)
+    {
+        if(g.Rt.InspectEnumName(face)!="PreparedSpell")return true;
+
+        const string cardType="Lforge/game/card/Card;", zoneType="Lforge/game/zone/ZoneType;";
+        var copy=C(ability,"getHostCard","()"+cardType);
+        if(copy.Reference==null||
+            offeredCard.Reference!=null&&!ReferenceEquals(offeredCard.Reference,copy.Reference)||
+            !B(copy,"isRealToken")||
+            !ReferenceEquals(C(copy,"getCurrentStateName","()Lforge/card/CardStateName;").Reference,face.Reference)||
+            C(copy,"isInZone","("+zoneType+")Z",g.Enum("forge/game/zone/ZoneType","Exile")).Int==0)
+            return false;
+
+        // Only the live copy linked to the prepared permanent may use this face.
+        // A hand card, an unlinked token, or a stale copy cannot supply that link.
+        var battlefield=C(g.Game,"getCardsIncludePhasingIn","("+zoneType+")Lforge/game/card/CardCollectionView;",
+            g.Enum("forge/game/zone/ZoneType","Battlefield"));
+        return Items(battlefield).Any(permanent=>
+            ReferenceEquals(C(permanent,"getPreparedSpell","()"+cardType).Reference,copy.Reference));
+    }
+
+    private JValue[] CastChoices(JValue card,JValue abilities,int seat)
+    {
+        var options=Items(abilities).Where(sa=>!B(sa,"isSpell")||
+            CanCastPreparedFace(sa,C(sa,"getCardStateName","()Lforge/card/CardStateName;"),card)).ToArray();
+        // PlayEffect chooses the face before replacing its mana cost. Its payment
+        // step still checks additional costs and targets after applying the effect.
+        if(options.Length<=1||options.Any(sa=>B(sa,"isCastFromPlayEffect")))return options;
+        var payable=options.Where(sa=>CanFundVariant(sa,seat)).ToArray();
+        // Forge's additional-cost chooser requires an offered variant. Payment
+        // can decline the cast if none can actually be paid.
+        return payable.Length>0?payable:options;
+    }
+
     private bool CanOfferAction(JValue card,JValue sa,int seat)
     {
+        if(quoteOrdinaryManaOffer?.Invoke(card,sa,seat) is bool quickOffer)return quickOffer;
+        invalidateManaQuote?.Invoke();
         if(!B(sa,"canPlay"))return false;
         if(B(sa,"isLandAbility"))return true;
-        if(quoteOrdinaryManaOffer?.Invoke(card,sa,seat) is bool quickOffer)return quickOffer;
         const string state="Lforge/card/CardStateName;";
         var original=C(card,"getCurrentStateName","()"+state);
         var face=C(sa,"getCardStateName","()"+state);
         bool spell=B(sa,"isSpell");
+        if(spell&&!CanCastPreparedFace(sa,face,card))return false;
         var castFrom=spell?C(card,"getCastFrom","()Lforge/game/zone/Zone;"):default;
-        bool preview=B(sa,"isSpell") && !B(card,"isInPlay") && face.Reference!=null &&
+        bool preview=spell && !B(card,"isInPlay") && face.Reference!=null &&
             !ReferenceEquals(face.Reference,original.Reference) && C(card,"hasState","("+state+")Z",face).Int!=0;
         try
         {
-            if(preview)C(card,"setState","("+state+"Z)Z",face,JValue.I(0));
+            if(preview){
+                invalidateFacePreviewManaQuote?.Invoke();
+                C(card,"setState","("+state+"Z)Z",face,JValue.I(0));
+            }
             if(spell)C(card,"setCastFrom","(Lforge/game/zone/Zone;)V",C(card,"getZone","()Lforge/game/zone/Zone;"));
             if(!CanChooseModes(sa))return false;
             var cost=C(sa,"getPayCosts","()Lforge/game/cost/Cost;");if(cost.Reference==null)throw new HostDecisionGap("Non-land action with no declared cost: "+Label(sa));
             var adjusted=S("forge/game/cost/CostAdjustment","adjust","(Lforge/game/cost/Cost;Lforge/game/spellability/SpellAbility;Z)Lforge/game/cost/Cost;",cost,sa,JValue.I(0));
             if(!AnnounceNonManaX(sa,adjusted,seat,out bool announcedX))return false;
             if(C(adjusted,"canPay","(Lforge/game/spellability/SpellAbility;Lforge/game/player/Player;Z)Z",sa,g.Players[seat],JValue.I(0)).Int==0)return false;
-            foreach(var part in Items(C(adjusted,"getCostParts","()Ljava/util/List;")))
+            var parts=Items(C(adjusted,"getCostParts","()Ljava/util/List;"));
+            foreach(var part in parts)
                 if(g.Rt.IsInstance(part.Reference!,"forge/game/cost/CostChooseColor")&&PayableColorSets(part,sa,g.Players[seat],false).Length==0)return false;
             var mana=C(adjusted,"getCostMana","()Lforge/game/cost/CostPartMana;");
             if(mana.Reference!=null&&(seat==0?payTableMana!=null:payBotMana!=null)&&!announcedX){
@@ -418,6 +500,7 @@ public sealed partial class HeadlessMatch
             bool deferTargets=seat==0&&targetsAfterAnnouncement?.Invoke(sa)==true;
             if((!deferTargets&&!SelectTargetsForCast(sa,seat))||!B(sa,"isLegalAfterStack")||
                 C(sa,"checkRestrictions","(Lforge/game/player/Player;)Z",g.Players[seat]).Int==0)return false;
+            if(canOfferBotLifeCost?.Invoke(sa,parts,seat)==false)return false;
             if(B(sa,"isActivatedAbility")&&C(sa,"hasParam","(Ljava/lang/String;)Z",g.S("AlternateCost")).Int!=0||
                 spell&&Items(C(card,"getKeywords","()Ljava/util/List;")).Any(k=>g.Rt.StringValue(C(k,"getOriginal","()Ljava/lang/String;")).StartsWith("AlternateAdditionalCost:",StringComparison.Ordinal)))
                 return Items(S("forge/game/GameActionUtil","getAdditionalCostSpell","(Lforge/game/spellability/SpellAbility;)Ljava/util/List;",sa)).Any(v=>CanFundVariant(v,seat));
@@ -426,7 +509,10 @@ public sealed partial class HeadlessMatch
         finally
         {
             if(spell)C(card,"setCastFrom","(Lforge/game/zone/Zone;)V",castFrom);
-            if(preview)C(card,"setState","("+state+"Z)Z",original,JValue.I(0));
+            if(preview){
+                C(card,"setState","("+state+"Z)Z",original,JValue.I(0));
+                invalidateFacePreviewManaQuote?.Invoke();
+            }
         }
     }
     private bool CanFundVariant(JValue sa,int seat)
@@ -435,6 +521,7 @@ public sealed partial class HeadlessMatch
         if(cost.Reference==null)return true;
         var adjusted=S("forge/game/cost/CostAdjustment","adjust","(Lforge/game/cost/Cost;Lforge/game/spellability/SpellAbility;Z)Lforge/game/cost/Cost;",cost,sa,JValue.I(0));
         if(!CanPayPart(adjusted,sa,g.Players[seat],false))return false;
+        if(canOfferBotLifeCost?.Invoke(sa,Items(C(adjusted,"getCostParts","()Ljava/util/List;")),seat)==false)return false;
         var mana=C(adjusted,"getCostMana","()Lforge/game/cost/CostPartMana;");
         return CanFundMana(mana,sa,seat);
     }
@@ -718,8 +805,8 @@ public sealed partial class HeadlessMatch
     private Func<JValue,int>? availableTableMana {get;set;}
     private bool ApplyManaPool(JValue due,JValue sa,int seat,JValue matrix,bool test,bool effect)
     {
-        var pay=seat==0?payTableMana:payBotMana;
-        if(pay!=null)return pay(due,sa,matrix,test,effect);
+        if(seat==0&&payTableMana!=null)return payTableMana(due,sa,matrix,test,effect);
+        if(seat>0&&payBotMana!=null)return payBotMana(due,sa,matrix,test,effect,seat);
         var pool=g.ManaPool(seat);if(matrix.Reference!=null)C(pool,"applyCardMatrix","(Lforge/game/mana/ManaConversionMatrix;)V",matrix);
         var spent=g.Rt.ListOf([]);bool paid=C(pool,"payManaCostFromPool","(Lforge/game/mana/ManaCostBeingPaid;Lforge/game/spellability/SpellAbility;ZLjava/util/List;)Z",due,sa,JValue.I(test?1:0),spent).Int!=0;
         if(recordingCast)castingCheckpoints.Add("mana pool affordability="+paid+", test="+test);
@@ -727,16 +814,56 @@ public sealed partial class HeadlessMatch
         if(paid&&!test){C(C(sa,"getPayingMana","()Ljava/util/List;"),"addAll","(Ljava/util/Collection;)Z",spent);C(sa,"setManaCostBeingPaid","(Lforge/game/mana/ManaCostBeingPaid;)V",due);}
         return paid;
     }
-    private void Attack(int seat,JValue combat)
+    private JValue ForgeAttackPlan(JValue combat)
+    {
+        var constraints=C(combat,"getAttackConstraints","()Lforge/game/combat/AttackConstraints;");
+        return C(constraints,"getLegalAttackers","()Lorg/apache/commons/lang3/tuple/Pair;");
+    }
+
+    private bool AttackDeclarationFits(int seat,JValue combat)
+    {
+        if(S("forge/game/combat/CombatUtil","validateAttackers","(Lforge/game/combat/Combat;)Z",combat).Int!=0)return true;
+        if(g.Players.Count<=2)return false;
+        var leader=C(combat,"getAttackingPlayer","()Lforge/game/player/Player;");
+        var team=Items(C(leader,"getSharedTeam","()Lforge/game/player/PlayerCollection;"));
+        int current=Array.FindIndex(team,p=>ReferenceEquals(p.Reference,g.Players[seat].Reference));
+        if(current<0||current==team.Length-1)return false;
+
+        // Forge asks each teammate separately, then validates the combined attack.
+        // Test an extension without declaring anything on another player's behalf.
+        var best=ForgeAttackPlan(combat);
+        var planned=C(best,"getLeft","()Ljava/lang/Object;");
+        var declared=C(combat,"getAttackersAndDefenders","()Ljava/util/Map;");
+        var combined=g.New("java/util/HashMap","(Ljava/util/Map;)V",declared);
+        foreach(var player in team.Skip(current+1)){
+            foreach(var card in Items(C(player,"getCreaturesInPlay","()Lforge/game/card/CardCollection;"))){
+                var target=C(planned,"get","(Ljava/lang/Object;)Ljava/lang/Object;",card);
+                if(target.Reference==null)C(combined,"remove","(Ljava/lang/Object;)Ljava/lang/Object;",card);
+                else C(combined,"put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",card,target);
+            }
+        }
+        var constraints=C(combat,"getAttackConstraints","()Lforge/game/combat/AttackConstraints;");
+        int violations=C(constraints,"countViolations","(Ljava/util/Map;)I",combined).Int;
+        return violations>=0&&violations<=g.Rt.UnboxInt(C(best,"getRight","()Ljava/lang/Object;"));
+    }
+
+    private void Attack(int seat,JValue combat,int proposalLimit=64)
     {
         var creatures=Zone(seat,"Battlefield").Where(c=>B(c,"isCreature")).ToArray();var defenders=Items(C(combat,"getDefenders","()Lforge/util/collect/FCollectionView;"));
-        var opposingCreatures=Zone(1-seat,"Battlefield").Where(c=>B(c,"isCreature")).ToArray();
-        for(int retry=0;retry<64;retry++)
+        int enemySeat=seat==1?0:1;
+        var opposingCreatures=Zone(enemySeat,"Battlefield").Where(c=>B(c,"isCreature")).ToArray();
+        void ClearSeat()
         {
-            C(combat,"clearAttackers","()V");foreach(var card in tape.Shuffle("attack order",creatures,Label))
+            if(g.Players.Count<=2)C(combat,"clearAttackers","()V");
+            else foreach(var card in creatures)C(combat,"removeFromCombat","(Lforge/game/card/Card;)V",card);
+        }
+        for(int retry=0;retry<proposalLimit;retry++)
+        {
+            ClearSeat();
+            foreach(var card in tape.Shuffle("attack order",creatures,Label))
             {
                 var choices=defenders.Where(d=>S("forge/game/combat/CombatUtil","canAttack","(Lforge/game/card/Card;Lforge/game/GameEntity;)Z",card,d).Int!=0).ToArray();
-                int opponent=Array.FindIndex(choices,d=>ReferenceEquals(d.Reference,g.Players[1-seat].Reference));
+                int opponent=Array.FindIndex(choices,d=>ReferenceEquals(d.Reference,g.Players[enemySeat].Reference));
                 int? preferred=null;
                 if(input.Version>=4 && retry==0 && opponent>=0 && C(card,"getNetPower","()I").Int>0 &&
                     !opposingCreatures.Any(blocker=>S("forge/game/combat/CombatUtil","canBlock","(Lforge/game/card/Card;Lforge/game/card/Card;)Z",card,blocker).Int!=0) &&
@@ -745,9 +872,20 @@ public sealed partial class HeadlessMatch
                 int n=tape.Choose("attack "+Label(card),new[]{"do not attack"}.Concat(choices.Select(Label)),preferred);
                 if(n>0)C(combat,"addAttacker","(Lforge/game/card/Card;Lforge/game/GameEntity;)V",card,choices[n-1]);
             }
-            if(S("forge/game/combat/CombatUtil","validateAttackers","(Lforge/game/combat/Combat;)Z",combat).Int!=0)return;
+            if(AttackDeclarationFits(seat,combat))return;
         }
-        throw new HostDecisionGap("No globally legal attack proposal after 64 attempts");
+        // The validator itself uses this assignment as its benchmark. In particular,
+        // forced attackers may each have a different required defending player.
+        ClearSeat();
+        var planned=C(ForgeAttackPlan(combat),"getLeft","()Ljava/lang/Object;");
+        foreach(var card in creatures){
+            var target=C(planned,"get","(Ljava/lang/Object;)Ljava/lang/Object;",card);
+            if(target.Reference!=null)C(combat,"addAttacker","(Lforge/game/card/Card;Lforge/game/GameEntity;)V",card,target);
+        }
+        if(AttackDeclarationFits(seat,combat))return;
+        // An earlier teammate's optional attack can already satisfy a shared requirement.
+        ClearSeat();
+        if(!AttackDeclarationFits(seat,combat))throw new HostDecisionGap("Forge could not complete the declared team attack");
     }
     private void Block(int seat,JValue combat)
     {

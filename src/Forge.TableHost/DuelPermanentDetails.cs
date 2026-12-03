@@ -3,7 +3,7 @@ using Planeswalker.ForgeAot;
 
 public sealed partial class HeadlessMatch
 {
-    void ProjectPermanentDetails(JValue card,CardView row,bool hidden)
+    void ProjectPermanentDetails(JValue card,JValue currentType,CardView row,bool hidden)
     {
         if(B(card,"hasCardAttachments"))
             row.attachments=Items(C(card,"getAttachedCards","()Lforge/game/card/CardCollectionView;"))
@@ -16,8 +16,9 @@ public sealed partial class HeadlessMatch
             row.preparedSpell=Name(prepared);
         }
         var originalType=C(card,"getOriginalType","()Lforge/card/CardTypeView;");
-        row.printedType=OptionalText(C(originalType,"toString","()Ljava/lang/String;"));
-        if(B(originalType,"isCreature"))
+        bool sameType=ReferenceEquals(originalType.Reference,currentType.Reference);
+        row.printedType=sameType?row.type:OptionalText(C(originalType,"toString","()Ljava/lang/String;"));
+        if(sameType?row.creature:B(originalType,"isCreature"))
             row.printedStats=OptionalText(C(card,"getBasePowerString","()Ljava/lang/String;"))+"/"+
                 OptionalText(C(card,"getBaseToughnessString","()Ljava/lang/String;"));
         if(B(card,"hasNamedCard"))row.namedCards=Items(C(card,"getNamedCards","()Ljava/util/List;")).Select(OptionalText).ToArray();

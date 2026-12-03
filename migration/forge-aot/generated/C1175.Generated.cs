@@ -4,13 +4,16 @@ using Planeswalker.ForgeAot;
 namespace Planeswalker.ForgeAot.Generated{internal static class C1175{
 internal static JClass Build(){var c=new JClass("forge/util/collect/FSnapshotTable","java/lang/Object",new string[]{"com/google/common/collect/Table","java/io/Serializable"},49);Add0(c);return c;}
 private static void Add0(JClass c){
+c.Add(new JField("INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;",true,JValue.Default("Lforge/util/collect/FSnapshotTable$SortedSnap;"),null));
+c.Add(new JField("INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;",true,JValue.Default("Lforge/util/collect/FSnapshotTable$HashSnap;"),null));
+c.Add(new JMethod(120010,"forge/util/collect/FSnapshotTable","<clinit>","()V",8,0,4,new JHandler[]{},M120010));
 c.Add(new JField("serialVersionUID","J",true,JValue.L(2L),null));
 c.Add(new JField("sorted","Z",false,JValue.Default("Z"),null));
 c.Add(new JField("snap","Lforge/util/collect/FSnapshotTable$Snap;",false,JValue.Default("Lforge/util/collect/FSnapshotTable$Snap;"),null));
 c.Add(new JMethod(12254,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V",2,3,2,new JHandler[]{},M12254));
-c.Add(new JMethod(12255,"forge/util/collect/FSnapshotTable","createTree","()Lforge/util/collect/FSnapshotTable;",9,0,7,new JHandler[]{},M12255));
+c.Add(new JMethod(12255,"forge/util/collect/FSnapshotTable","createTree","()Lforge/util/collect/FSnapshotTable;",9,0,4,new JHandler[]{},M12255));
 c.Add(new JMethod(12256,"forge/util/collect/FSnapshotTable","createTree","(Lcom/google/common/collect/Table;)Lforge/util/collect/FSnapshotTable;",9,2,2,new JHandler[]{},M12256));
-c.Add(new JMethod(12257,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;",9,0,6,new JHandler[]{},M12257));
+c.Add(new JMethod(12257,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;",9,0,4,new JHandler[]{},M12257));
 c.Add(new JMethod(12258,"forge/util/collect/FSnapshotTable","createHash","(Lcom/google/common/collect/Table;)Lforge/util/collect/FSnapshotTable;",9,1,6,new JHandler[]{},M12258));
 c.Add(new JMethod(12259,"forge/util/collect/FSnapshotTable","sortedSnap","()Lforge/util/collect/FSnapshotTable$SortedSnap;",2,1,1,new JHandler[]{},M12259));
 c.Add(new JMethod(12260,"forge/util/collect/FSnapshotTable","hashCopy","()Lcom/google/common/collect/Table;",2,1,1,new JHandler[]{},M12260));
@@ -19,7 +22,7 @@ c.Add(new JMethod(12262,"forge/util/collect/FSnapshotTable","remove","(Ljava/lan
 c.Add(new JMethod(12263,"forge/util/collect/FSnapshotTable","putAll","(Lcom/google/common/collect/Table;)V",33,15,7,new JHandler[]{},M12263));
 c.Add(new JMethod(12264,"forge/util/collect/FSnapshotTable","clear","()V",33,1,5,new JHandler[]{},M12264));
 c.Add(new JMethod(12265,"forge/util/collect/FSnapshotTable","removeKeys","(ZLjava/util/function/Predicate;)Z",34,11,6,new JHandler[]{},M12265));
-c.Add(new JMethod(12266,"forge/util/collect/FSnapshotTable","version","()Ljava/lang/Object;",1,1,1,new JHandler[]{},M12266));
+c.Add(new JMethod(12266,"forge/util/collect/FSnapshotTable","version","()Ljava/lang/Object;",1,2,2,new JHandler[]{},M12266));
 c.Add(new JMethod(12267,"forge/util/collect/FSnapshotTable","versionOf","(Lcom/google/common/collect/Table;)Ljava/lang/Object;",9,1,1,new JHandler[]{},M12267));
 c.Add(new JMethod(12268,"forge/util/collect/FSnapshotTable","contains","(Ljava/lang/Object;Ljava/lang/Object;)Z",1,3,3,new JHandler[]{},M12268));
 c.Add(new JMethod(12269,"forge/util/collect/FSnapshotTable","containsRow","(Ljava/lang/Object;)Z",1,2,2,new JHandler[]{},M12269));
@@ -64,13 +67,9 @@ while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable")));f.Pc=3;continue;}
 case 3:{f.StackOp("dup");f.Pc=4;continue;}
 case 4:{f.Push(JValue.I(1));f.Pc=5;continue;}
-case 5:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable$SortedSnap"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable$SortedSnap")));f.Pc=8;continue;}
-case 8:{f.StackOp("dup");f.Pc=9;continue;}
-case 9:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable$SortedSnap","NO_DATA","[Ljava/lang/Object;"))return JStep.Continue;f.Push(rt.GetStatic("forge/util/collect/FSnapshotTable$SortedSnap","NO_DATA","[Ljava/lang/Object;"));f.Pc=12;continue;}
-case 12:{f.Push(JValue.I(0));f.Pc=13;continue;}
-case 13:{return rt.Call(f,"forge/util/collect/FSnapshotTable$SortedSnap","<init>","([Ljava/lang/Object;I)V","invokespecial",16);}
-case 16:{return rt.Call(f,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V","invokespecial",19);}
-case 19:{return JStep.Return(f.Pop());}
+case 5:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable","INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;"))return JStep.Continue;f.Push(rt.GetStatic("forge/util/collect/FSnapshotTable","INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;"));f.Pc=8;continue;}
+case 8:{return rt.Call(f,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V","invokespecial",11);}
+case 11:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -93,28 +92,30 @@ while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable")));f.Pc=3;continue;}
 case 3:{f.StackOp("dup");f.Pc=4;continue;}
 case 4:{f.Push(JValue.I(0));f.Pc=5;continue;}
-case 5:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable$HashSnap"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable$HashSnap")));f.Pc=8;continue;}
-case 8:{f.StackOp("dup");f.Pc=9;continue;}
-case 9:{return rt.Call(f,"com/google/common/collect/HashBasedTable","create","()Lcom/google/common/collect/HashBasedTable;","invokestatic",12);}
-case 12:{return rt.Call(f,"forge/util/collect/FSnapshotTable$HashSnap","<init>","(Lcom/google/common/collect/Table;)V","invokespecial",15);}
-case 15:{return rt.Call(f,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V","invokespecial",18);}
-case 18:{return JStep.Return(f.Pop());}
+case 5:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable","INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;"))return JStep.Continue;f.Push(rt.GetStatic("forge/util/collect/FSnapshotTable","INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;"));f.Pc=8;continue;}
+case 8:{return rt.Call(f,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V","invokespecial",11);}
+case 11:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
 internal static JStep M12258(JRuntime rt,JFrame f)
 {
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
-case 0:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable")));f.Pc=3;continue;}
-case 3:{f.StackOp("dup");f.Pc=4;continue;}
-case 4:{f.Push(JValue.I(0));f.Pc=5;continue;}
-case 5:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable$HashSnap"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable$HashSnap")));f.Pc=8;continue;}
-case 8:{f.StackOp("dup");f.Pc=9;continue;}
-case 9:{f.Push(f.Locals[0]);f.Pc=10;continue;}
-case 10:{return rt.Call(f,"com/google/common/collect/HashBasedTable","create","(Lcom/google/common/collect/Table;)Lcom/google/common/collect/HashBasedTable;","invokestatic",13);}
-case 13:{return rt.Call(f,"forge/util/collect/FSnapshotTable$HashSnap","<init>","(Lcom/google/common/collect/Table;)V","invokespecial",16);}
-case 16:{return rt.Call(f,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V","invokespecial",19);}
-case 19:{return JStep.Return(f.Pop());}
+case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
+case 1:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",6);}
+case 6:{f.Pc=f.Pop().Int==0?13:9;continue;}
+case 9:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",12);}
+case 12:{return JStep.Return(f.Pop());}
+case 13:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable")));f.Pc=16;continue;}
+case 16:{f.StackOp("dup");f.Pc=17;continue;}
+case 17:{f.Push(JValue.I(0));f.Pc=18;continue;}
+case 18:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable$HashSnap"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable$HashSnap")));f.Pc=21;continue;}
+case 21:{f.StackOp("dup");f.Pc=22;continue;}
+case 22:{f.Push(f.Locals[0]);f.Pc=23;continue;}
+case 23:{return rt.Call(f,"com/google/common/collect/HashBasedTable","create","(Lcom/google/common/collect/Table;)Lcom/google/common/collect/HashBasedTable;","invokestatic",26);}
+case 26:{return rt.Call(f,"forge/util/collect/FSnapshotTable$HashSnap","<init>","(Lcom/google/common/collect/Table;)V","invokespecial",29);}
+case 29:{return rt.Call(f,"forge/util/collect/FSnapshotTable","<init>","(ZLforge/util/collect/FSnapshotTable$Snap;)V","invokespecial",32);}
+case 32:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -691,7 +692,17 @@ internal static JStep M12266(JRuntime rt,JFrame f)
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
 case 1:{f.Push(rt.GetField(f.Pop(),"forge/util/collect/FSnapshotTable","snap","Lforge/util/collect/FSnapshotTable$Snap;"));f.Pc=4;continue;}
-case 4:{return JStep.Return(f.Pop());}
+case 4:{f.Locals[1]=f.Pop();f.Pc=5;continue;}
+case 5:{f.Push(f.Locals[1]);f.Pc=6;continue;}
+case 6:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable","INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;"))return JStep.Continue;f.Push(rt.GetStatic("forge/util/collect/FSnapshotTable","INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;"));f.Pc=9;continue;}
+case 9:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?19:12;continue;}
+case 12:{f.Push(f.Locals[1]);f.Pc=13;continue;}
+case 13:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable","INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;"))return JStep.Continue;f.Push(rt.GetStatic("forge/util/collect/FSnapshotTable","INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;"));f.Pc=16;continue;}
+case 16:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?23:19;continue;}
+case 19:{f.Push(f.Locals[0]);f.Pc=20;continue;}
+case 20:{f.Pc=24;continue;}
+case 23:{f.Push(f.Locals[1]);f.Pc=24;continue;}
+case 24:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -969,6 +980,24 @@ case 47:{f.Push(f.Locals[2]);f.Pc=48;continue;}
 case 48:{return rt.Call(f,"forge/util/collect/FSnapshotTable$HashSnap","<init>","(Lcom/google/common/collect/Table;)V","invokespecial",51);}
 case 51:{var value=f.Pop();rt.PutField(f.Pop(),"forge/util/collect/FSnapshotTable","snap","Lforge/util/collect/FSnapshotTable$Snap;",value);f.Pc=54;continue;}
 case 54:{return JStep.ReturnVoid;}
+default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
+}
+
+internal static JStep M120010(JRuntime rt,JFrame f)
+{
+while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
+case 0:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable$SortedSnap"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable$SortedSnap")));f.Pc=3;continue;}
+case 3:{f.StackOp("dup");f.Pc=4;continue;}
+case 4:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable$SortedSnap","NO_DATA","[Ljava/lang/Object;"))return JStep.Continue;f.Push(rt.GetStatic("forge/util/collect/FSnapshotTable$SortedSnap","NO_DATA","[Ljava/lang/Object;"));f.Pc=7;continue;}
+case 7:{f.Push(JValue.I(0));f.Pc=8;continue;}
+case 8:{return rt.Call(f,"forge/util/collect/FSnapshotTable$SortedSnap","<init>","([Ljava/lang/Object;I)V","invokespecial",11);}
+case 11:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable","INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;"))return JStep.Continue;rt.PutStatic("forge/util/collect/FSnapshotTable","INITIAL_TREE","Lforge/util/collect/FSnapshotTable$SortedSnap;",f.Pop());f.Pc=14;continue;}
+case 14:{if(!rt.EnsureInitialized(f,"forge/util/collect/FSnapshotTable$HashSnap"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/util/collect/FSnapshotTable$HashSnap")));f.Pc=17;continue;}
+case 17:{f.StackOp("dup");f.Pc=18;continue;}
+case 18:{return rt.Call(f,"com/google/common/collect/HashBasedTable","create","()Lcom/google/common/collect/HashBasedTable;","invokestatic",21);}
+case 21:{return rt.Call(f,"forge/util/collect/FSnapshotTable$HashSnap","<init>","(Lcom/google/common/collect/Table;)V","invokespecial",24);}
+case 24:{if(!rt.StaticReady(f,"forge/util/collect/FSnapshotTable","INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;"))return JStep.Continue;rt.PutStatic("forge/util/collect/FSnapshotTable","INITIAL_HASH","Lforge/util/collect/FSnapshotTable$HashSnap;",f.Pop());f.Pc=27;continue;}
+case 27:{return JStep.ReturnVoid;}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 }}

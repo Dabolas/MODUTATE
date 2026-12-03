@@ -32,9 +32,18 @@ public sealed partial class HeadlessMatch
     int[] preparedActionSourceIds=Array.Empty<int>();
     int landActionCardId=-1;
     int automaticStackPasses;
+    bool continueStackWithoutActionQuote;
     IEnumerator<int>? preparing;
     readonly int openingDeckSize;
     readonly string?[] companions;
+    readonly string[]? archenemyRoster;
+    readonly bool timeLockModule;
+    readonly bool cascadeModule;
+    readonly CommandModuleView[][] equippedModules;
+    readonly bool[] echoModules;
+    readonly (bool Energy,bool Recruit)[] energyRecruitModules;
+    readonly (bool Fear,bool MindLord)[] horrorModules;
+    const string TimeLockRules="所有牌手只可以于其能施放法术的时机下施放咒语。";
     readonly string[][] draftCompanionOrder;
     int openingCardsLoaded;
     public Action<int>? OnOpeningProgress {get;set;}
@@ -48,42 +57,143 @@ public sealed partial class HeadlessMatch
 
     public HeadlessMatch(CardDatabase db,byte[] types,byte[] messages,DuelDeck human,DuelDeck bot,long seed,Action<string>? log=null,
         TableBotStyle botStyle=TableBotStyle.Replay)
+        : this(db,types,ReadDuelLocalization(messages),human,bot,seed,log,botStyle,false){}
+
+    static ConsoleLocalization ReadDuelLocalization(byte[] messages)=>
+        new(Encoding.UTF8.GetString(messages).Split('\n').Select(s=>s.TrimEnd('\r')));
+
+    private HeadlessMatch(CardDatabase db,byte[] types,ConsoleLocalization localization,DuelDeck human,DuelDeck bot,long seed,Action<string>? log,
+        TableBotStyle botStyle,bool fixedLayout,DuelDeck[]? allies=null,string[]? allyNames=null)
     {
         catalogue=db;this.log=log;this.botStyle=botStyle;Seed=seed;tape=new BotDecisions(seed);
-        g=new L3Game("",TableProgram.Open(),db,true,null,new ConsoleLocalization(Encoding.UTF8.GetString(messages).Split('\n').Select(s=>s.TrimEnd('\r'))),types,live:true);
+        var decks=new[]{human,bot}.Concat(allies??Array.Empty<DuelDeck>()).ToArray();
+        archenemyRoster=allyNames==null?null:new[]{"你","伊尔神斯因"}.Concat(allyNames).ToArray();
+        raidAllyPolicies=decks.Select((deck,seat)=>seat>=2&&archenemyRoster!=null?AllyPolicy(deck):RaidAllyPolicy.General).ToArray();
+        ilsensineBoss=archenemyRoster!=null&&bot.Commanders.Contains(CardDatabase.IlsensineName);
+        priorityManaSources=new List<ManaOption[]>?[decks.Length];
+        g=new L3Game("",TableProgram.Open(),db,true,null,localization,types,live:true);
         g.Rt.SynchronousInstructionLimit=100000000;
         // Visual presentation owns pacing. The translated delay has no rule-side effect.
         g.Rt.Delay=_=>JHostResult.Complete();
+        directorModule=human.DirectorModule;
+        if(archenemyRoster!=null){
+            BindRaidViewUpdates();
+            BindRaidCommanderProperties();
+            BindRaidReplacementScan();
+            BindRaidGraveyardCount();
+            BindRaidStackCastPreview();
+            BindRaidTurnOrder();
+            BindRaidQuoteInvalidation();
+            BindRaidSharedLife();
+            BindRaidManaLookups();
+            BindRaidTriggerZones();
+            if(Volatile.Read(ref raidInputPrepared)==0)
+                idleInputPreparation=PrepareRaidInput(db,types,localization).GetEnumerator();
+        }
         InstallDecisions();
         InstallPlayer();
         InstallTableChoices();
         InstallBotPolicy();
-        companions=new[]{human.Companion,bot.Companion};
-        draftCompanionOrder=new[]{
-            human.IsDraft?human.Sideboard:Array.Empty<string>(),
-            bot.IsDraft?bot.Sideboard:Array.Empty<string>()
-        };
+        if(raidAllyPolicies.Contains(RaidAllyPolicy.Gale))InstallGaleReplayDecision();
+        companions=decks.Select(deck=>deck.Companion).ToArray();
+        timeLockModule=human.TimeLockModule;
+        cascadeModule=human.CascadeModule;
+        anteGame=human.AnteGame;
+        contractModule=human.ContractModule&&anteGame;
+        alphaModule=human.AlphaModule;
+        blackDiamondModule=human.BlackDiamondModule&&anteGame;
+        lichModule=human.LichModule&&anteGame;
+        if(anteGame){
+            arenaModule=human.ArenaModule;
+            initialAnteNames=new[]{human.InitialAnte,bot.InitialAnte};
+            raiseStakeModule=human.RaiseStakeModule;
+            reduceStakeModule=human.ReduceStakeModule;
+            quozModule=human.QuozModule;
+        }
+        equippedModules=decks.Select((deck,index)=>DescribeModules(deck,opponent:index!=0)).ToArray();
+        echoModules=decks.Select(deck=>deck.EchoModule).ToArray();
+        horrorModules=decks.Select(deck=>(deck.FearModule,deck.MindLordModule)).ToArray();
+        energyRecruitModules=decks.Select(deck=>(deck.EnergyModule,deck.RecruitModule)).ToArray();
+        urzaChips=decks.Select(deck=>deck.UrzaModules).ToArray();
+        elminsterChips=decks.Select(deck=>deck.ElminsterModules).ToArray();
+        if(urzaChips.Any(chips=>(chips&UrzaChips.Body)!=0))BindUrzaTurnCount();
+        draftCompanionOrder=decks.Select(deck=>deck.IsDraft?deck.Sideboard:Array.Empty<string>()).ToArray();
         InstallCompanionChoice();
         InstallCasting();
         InstallExileAnnouncement();
-        var outside=new[]{human.OutsideCards(),bot.OutsideCards()};
-        openingDeckSize=human.Main.Length+bot.Main.Length+outside.Sum(cards=>cards.Length);
-        preparing=g.InitializeSteps(0,seed,new[]{human.Main,bot.Main},false,
-            sideboards:outside,draft:human.IsDraft||bot.IsDraft).GetEnumerator();
+        if(ilsensineBoss)InstallIlsensineDecisions();
+        var outside=decks.Select(deck=>deck.OutsideCards()).ToArray();
+        var commanders=decks.Any(deck=>deck.Commanders.Length!=0)?decks.Select(deck=>deck.Commanders).ToArray():null;
+        if(commanders!=null){
+            // The stock two-seat mulligan service ordinarily charges for the first London mulligan.
+            const string mulligan="forge/game/mulligan/AbstractMulligan";
+            g.Rt.Bind(mulligan,"beforeFirstMulligan","()V",(runtime,instance,_)=>{
+                runtime.PutField(instance,mulligan,"firstMulliganFree","Z",JValue.I(1));
+                return JHostResult.Complete();
+            });
+        }
+        openingDeckSize=decks.Sum(deck=>deck.Main.Length)+outside.Sum(cards=>cards.Length)+
+            (commanders?.Sum(cards=>cards.Length)??0);
+        preparing=g.InitializeSteps(0,seed,decks.Select(deck=>deck.Main).ToArray(),false,
+            sideboards:outside,draft:human.IsDraft||bot.IsDraft,commanders:commanders,fixedLayout:fixedLayout,archenemyNames:archenemyRoster).GetEnumerator();
         View.status="starting";
     }
     void StartOpeningHand()
     {
+        if(archenemyRoster!=null)InstallArchenemySchemes();
+        if(anteGame){
+            var rules=C(g.Game,"getRules","()Lforge/game/GameRules;");
+            C(rules,"setPlayForAnte","(Z)V",JValue.I(1));
+            PlaceInitialAnte();
+        }
+        if(timeLockModule)InstallTimeLockModule();
+        if(cascadeModule)InstallCascadeModule();
+        if(alphaModule)ShuffleInPowerNine();
+        if(lichModule)InstallLichModule();
+        if(arenaModule)InstallArenaModule();
+        for(int seat=0;seat<echoModules.Length;seat++)if(echoModules[seat])InstallEchoModule(seat);
+        for(int seat=0;seat<horrorModules.Length;seat++) {
+            if(horrorModules[seat].Fear)InstallFearModule(seat);
+            if(horrorModules[seat].MindLord)InstallMindLordModule(seat);
+        }
+        for(int seat=0;seat<energyRecruitModules.Length;seat++){
+            var modules=energyRecruitModules[seat];
+            if(modules.Energy)InstallEnergyModule(seat);
+            if(modules.Recruit)InstallRecruitModule(seat);
+        }
+        for(int seat=0;seat<urzaChips.Length;seat++)if(urzaChips[seat]!=UrzaChips.None)InstallUrzaEffects(seat,urzaChips[seat]);
+        for(int seat=0;seat<elminsterChips.Length;seat++)
+            if(elminsterChips[seat]!=ElminsterChips.None)InstallElminsterEffects(seat,elminsterChips[seat]);
         for(int seat=0;seat<companions.Length;seat++)
             if(companions[seat] is { } companion&&!Zone(seat,"Command").Any(card=>Name(card)==companion))
                 throw new ArgumentException((seat==0?"你的":"对手的")+"起始牌组不满足行侣「"+companion+"」的登记条件。");
-        var first=g.Players[0];
+        var first=g.Players[archenemyRoster==null?0:1];
         C(g.Action,"runPreOpeningHandActions","(Lforge/game/player/Player;)V",first);
         C(g.Game,"setAge","(Lforge/game/GameStage;)V",g.Enum("forge/game/GameStage","Mulligan"));
         foreach(var player in g.Players) C(player,"drawCards","(I)Lforge/game/card/CardCollectionView;",C(player,"getStartingHandSize","()I"));
         var service=g.New("forge/game/mulligan/MulliganService","(Lforge/game/player/Player;)V",first);
         Begin(service,"forge/game/mulligan/MulliganService","perform()V");
         Refresh();
+    }
+    void InstallTimeLockModule()
+    {
+        var effect=CreateModuleEffect("锁时模组",TimeLockRules);
+        C(effect,"addStaticAbility","(Ljava/lang/String;)Lforge/game/staticability/StaticAbility;",
+            g.S("Mode$ CantBeCast | EffectZone$ Command | ValidCard$ Card | OnlySorcerySpeed$ True | Description$ "+TimeLockRules));
+        C(g.Zone(0,"Command"),"add","(Lforge/game/card/Card;)V",effect);
+    }
+
+    JValue CreateModuleEffect(string name,string rules,int seat=0)
+    {
+        var id=C(g.Game,"nextCardId","()I");
+        var effect=g.New("forge/game/card/Card","(ILforge/game/Game;)V",id,g.Game);
+        C(effect,"setGameTimestamp","(J)V",C(g.Game,"getNextTimestamp","()J"));
+        C(effect,"setName","(Ljava/lang/String;)V",g.S(name));
+        C(effect,"setOwner","(Lforge/game/player/Player;)V",g.Players[seat]);
+        C(effect,"setGamePieceType","(Lforge/card/GamePieceType;)V",g.Enum("forge/card/GamePieceType","EFFECT"));
+        C(effect,"setRenderForUI","(Z)V",JValue.I(0));
+        C(effect,"setOracleText","(Ljava/lang/String;)V",g.S(rules));
+        return effect;
     }
     void InstallCompanionChoice()
     {
@@ -114,6 +224,22 @@ public sealed partial class HeadlessMatch
     public void Tick()
     {
         if(Waiting||Finished)return;
+        if(pendingContract){
+            pendingContract=false;
+            if(acceptedContract)ApplyOpeningContract();
+            ContinueOpeningAfterContract();
+            return;
+        }
+        if(blackDiamondStep!=BlackDiamondStep.None){
+            AdvanceBlackDiamond();
+            return;
+        }
+        if(continueAnteOpening!=null){
+            var next=continueAnteOpening;
+            continueAnteOpening=null;
+            next();
+            return;
+        }
         if(preparing!=null){
             long deadline=Stopwatch.GetTimestamp()+Stopwatch.Frequency/250;
             do{
@@ -141,14 +267,11 @@ public sealed partial class HeadlessMatch
         if(g.Rt.RunSlice(75000,4)!=JRunState.Completed){PublishProgressIfDue();return;}
         running=false;
         if(opening){
-            opening=false;
-            foreach(var p in g.Players) C(p,"runStartGameScripts","()V");
-            C(g.Game,"setAge","(Lforge/game/GameStage;)V",g.Enum("forge/game/GameStage","Play"));
-            var first=C(g.Action,"runOpeningHandActions","(Lforge/game/player/Player;)Lforge/game/player/Player;",g.Players[0]);
-            C(g.Action,"checkStateEffects","(Z)Z",JValue.I(1));
-            C(C(g.Game,"getTriggerHandler","()Lforge/game/trigger/TriggerHandler;"),"runTrigger","(Lforge/game/trigger/TriggerType;Ljava/util/Map;Z)V",g.Enum("forge/game/trigger/TriggerType","NewGame"),S("forge/game/ability/AbilityKey","newMap","()Ljava/util/EnumMap;"),JValue.I(1));
-            C(g.Game,"setStartingPlayer","(Lforge/game/player/Player;)V",first);
-            C(g.Phase,"setupFirstTurn","(Lforge/game/player/Player;Ljava/lang/Runnable;)V",first,default);
+            if(contractModule&&g.Count(0,"Library")>0){
+                OfferOpeningContract();
+                return;
+            }
+            ContinueOpeningAfterContract();
         }
         // Human prompts and terminal results always publish immediately. Avoid
         // walking every visible zone for intermediate BOT steps between paints.
@@ -156,6 +279,23 @@ public sealed partial class HeadlessMatch
         FinishAutomaticLessonStep();
         PublishProgressIfDue();
     }
+
+    void FinishOpening()
+    {
+        opening=false;
+        foreach(var p in g.Players) C(p,"runStartGameScripts","()V");
+        C(g.Game,"setAge","(Lforge/game/GameStage;)V",g.Enum("forge/game/GameStage","Play"));
+        var first=C(g.Action,"runOpeningHandActions","(Lforge/game/player/Player;)Lforge/game/player/Player;",g.Players[archenemyRoster==null?0:1]);
+        for(int seat=0;seat<urzaChips.Length;seat++)if(urzaChips[seat]!=UrzaChips.None)GrantUrzaOpeningCards(seat,urzaChips[seat]);
+        C(g.Action,"checkStateEffects","(Z)Z",JValue.I(1));
+        FireNewGameTriggers();
+        C(g.Game,"setStartingPlayer","(Lforge/game/player/Player;)V",first);
+        C(g.Phase,"setupFirstTurn","(Lforge/game/player/Player;Ljava/lang/Runnable;)V",first,default);
+        if(directorModule)InstallDirectorTurn();
+    }
+    void FireNewGameTriggers()=>
+        C(C(g.Game,"getTriggerHandler","()Lforge/game/trigger/TriggerHandler;"),"runTrigger","(Lforge/game/trigger/TriggerType;Ljava/util/Map;Z)V",
+            g.Enum("forge/game/trigger/TriggerType","NewGame"),S("forge/game/ability/AbilityKey","newMap","()Ljava/util/EnumMap;"),JValue.I(1));
     JHostResult Ask(string descriptor,string prompt,Func<string,int[],bool> handler,bool ok=true,string okLabel="OK",bool cancel=false)
     {
         PublishPrompt(prompt,handler,ok,okLabel,cancel);
@@ -166,6 +306,7 @@ public sealed partial class HeadlessMatch
     void PublishPrompt(string prompt,Func<string,int[],bool> handler,bool ok=true,string okLabel="OK",bool cancel=false)
     {
         automaticStackPasses=0;
+        continueStackWithoutActionQuote=false;
         Refresh();View.prompt=prompt;View.ok=ok;View.okLabel=okLabel;View.cancel=cancel;View.cancelLabel=opening?"Mulligan":"取消";
         pendingProgress=turnChanged=false;
         View.inputReady=true;reply=handler;answer=default;
@@ -180,6 +321,7 @@ public sealed partial class HeadlessMatch
         }
         if(!reply(command,ids))return false;
         log?.Invoke($"{id} {command} {string.Join(",",ids)}");
+        resolvedStaticRevision=-1;checkedResolutionTail=false;
         reply=null;View.inputReady=false;View.choice=null;View.prompt="正在结算";View.inputId=++revision;
         return true;
     }
@@ -188,13 +330,13 @@ public sealed partial class HeadlessMatch
         g.SetDecision("mulliganKeepHand",(ctrl,a)=>{
             if(ControllerSeat(ctrl)==0)
                 return Ask("Z","查看手牌，决定保留或调度。",(cmd,ids)=>{answer=JValue.I(cmd=="ok"?1:0);return cmd=="ok"||cmd=="cancel";},true,"Keep",true);
-            var hand=Zone(1,"Hand");
+            var hand=Zone(ControllerSeat(ctrl),"Hand");
             bool keep=TacticalBot?!BotShouldMulligan(hand,a[1].Int):hand.Count(c=>B(c,"isLand")) is >=2 and <=5||a[1].Int>=2;
             return JHostResult.Complete(JValue.I(keep?1:0));
         });
         g.SetDecision("tuckCardsViaMulligan",(ctrl,a)=>{
             var hand=Items(a[0]);int n=a[1].Int;
-            if(ControllerSeat(ctrl)!=0)return JHostResult.Complete(Cards((TacticalBot?BotKeepOrder(hand).Reverse():hand).Take(n)));
+            if(ControllerSeat(ctrl)!=0)return JHostResult.Complete(Cards((TacticalBot?BotKeepOrder(hand,ControllerSeat(ctrl)).Reverse():hand).Take(n)));
             if(n==0)return JHostResult.Complete(Cards(hand.Take(0)));
             return BottomFromHand(hand,n);
         });
@@ -208,12 +350,13 @@ public sealed partial class HeadlessMatch
                 JValue ToAnswer(IEnumerable<JValue> cards)=>multi?g.Rt.ListOf(cards.ToArray()):cards.FirstOrDefault();
                 var origins=Items(a[1]);
                 bool library=origins.Any(z=>g.Rt.InspectEnumName(z)=="Library");
-                if(TacticalBot&&ControllerSeat(ctrl)==1){
+                int seat=ControllerSeat(ctrl);
+                if(UsesTacticalBot(seat)){
                     var destination=g.Rt.InspectEnumName(a[0]);
                     bool giveUpCard=destination is "Graveyard" or "Exile" or "Library"&&origins.Any(z=>g.Rt.InspectEnumName(z)=="Hand");
-                    return JHostResult.Complete(ToAnswer(BotChooseZoneCards(legal,min,max,library,giveUpCard,a[2])));
+                    return JHostResult.Complete(ToAnswer(BotChooseZoneCards(legal,min,max,library,giveUpCard,a[2],seat)));
                 }
-                if(checkingActions||ControllerSeat(ctrl)==1)return JHostResult.Complete(ToAnswer(EffectSelection(key,legal,min,max,false)));
+                if(checkingActions||!HumanSeat(seat))return JHostResult.Complete(ToAnswer(EffectSelection(key,legal,min,max,false)));
                 if(library)return SearchLibrary(a,legal,min,max,multi,ToAnswer);
                 if(legal.Length==0)return JHostResult.Complete(ToAnswer(Array.Empty<JValue>()));
                 var source=C(a[2],"getHostCard","()Lforge/game/card/Card;");
@@ -225,41 +368,100 @@ public sealed partial class HeadlessMatch
     internal Action<L3Game>? FirstMainFixture;
     JHostResult PreparePriority(int seat)
     {
+        raidCascadeOnlyStack = null;
+        shareRaidManaQuote=archenemyRoster!=null;
         if(phaseLesson!=null&&!TeachPriority(seat))return JHostResult.Complete();
         Array.Clear(priorityManaSources,0,priorityManaSources.Length);
         priorityHasManaModifiers=null;
-        if(seat==0){
+        priorityManaReplacements=null;
+        bool stackContinuation=false;
+        bool reachedYieldDestination=false;
+        bool human=HumanSeat(seat);
+        if(human){
             stagedExiles.Clear();
             int turn=C(g.Phase,"getTurn","()I").Int;
-            if(skippingTurn==turn){
-                string phase=g.Rt.InspectEnumName(C(g.Phase,"getPhase","()Lforge/game/phase/PhaseType;"))??"";
-                if(phase!="END_OF_TURN"&&phase!="CLEANUP")return JHostResult.Complete();
+            if(skippingTurn>=0){
+                if(archenemyRoster!=null){
+                    if(turn==skippingTurn || C(g.Phase,"isPlayerTurn","("+BotPlayer+")Z",g.Players[0]).Int==0)
+                        return JHostResult.Complete();
+                    reachedYieldDestination=true;
+                }else if(skippingTurn==turn){
+                    if(g.Rt.InspectEnumName(C(g.Phase,"getPhase","()Lforge/game/phase/PhaseType;")) is not ("END_OF_TURN" or "CLEANUP"))
+                        return JHostResult.Complete();
+                    reachedYieldDestination=true;
+                }
+                skippingTurn=-1;
             }
-            if(automaticStackPasses>0){
+            if(automaticStackPasses>0||continueStackWithoutActionQuote){
                 string phase=g.Rt.InspectEnumName(C(g.Phase,"getPhase","()Lforge/game/phase/PhaseType;"))??"";
-                if(B(g.Stack,"isEmpty")||phaseStops.Contains(phase)&&lastPriorityWindow!=(turn,phase))automaticStackPasses=0;
-                else{
+                if(B(g.Stack,"isEmpty")||phaseStops.Contains(phase)&&lastPriorityWindow!=(turn,phase)){
+                    automaticStackPasses=0;
+                    continueStackWithoutActionQuote=false;
+                }else if(automaticStackPasses>0){
                     automaticStackPasses--;
+                    passiveAutoPass=true;
                     return JHostResult.Complete();
+                }else{
+                    stackContinuation=true;
+                    continueStackWithoutActionQuote=false;
                 }
             }
         }
         if(FirstMainFixture!=null&&seat==0&&g.Rt.InspectEnumName(C(g.Phase,"getPhase","()Lforge/game/phase/PhaseType;"))=="MAIN1"){
             var setup=FirstMainFixture;FirstMainFixture=null;setup(g);
+            priorityGraphCertified=false;
         }
+        priorityQuoteRevision=g.Rt.StaticSourceRevision;
+        raiseQuoteRevision=-2;
         delvePlans.Clear();
-        var botWindow=seat==1&&TacticalBot?CurrentBotWindow():null;
-        if(botWindow is { StackEmpty:true, MayActOnEmptyStack:false })return JHostResult.Complete();
-        if(seat==1 && ++priorityDecisions>256)throw new HostDecisionGap("Priority window exceeds 256 legal decisions without yielding priority");
+        var botWindow=UsesTacticalBot(seat)?CurrentBotWindow(seat):null;
+        if(botWindow is { StackEmpty:true, MayActOnEmptyStack:false }){
+            passiveAutoPass=true;
+            return JHostResult.Complete();
+        }
+        var ally=raidAllyPolicies[seat];
+        if(botWindow!=null&&ally!=RaidAllyPolicy.General&&RaidAllyWaitsForFriendlyStack(botWindow,seat,ally)){
+            passiveAutoPass=true;
+            return JHostResult.Complete();
+        }
+        if(!human && ++priorityDecisions>256)throw new HostDecisionGap("Priority window exceeds 256 legal decisions without yielding priority");
         var legal=new List<JValue>();
         var mayHaveAlternativeCosts=botWindow==null?null:new Lazy<bool>(HasAlternativeActionCosts);
-        var scan=CollectActions(seat,seat==1,legal,botWindow==null?null:ability=>BotConsiderAction(ability,botWindow),
-            mayHaveAlternativeCosts==null?null:card=>BotConsiderBattlefieldCard(card,mayHaveAlternativeCosts)).GetEnumerator();
+        IEnumerator<int>? scan=null;
+        Random? previewRandom=null;
+        bool resumePriority=false;
+        bool StackContinuationInput(string command,int[] _)
+        {
+            if(command=="resumePriority"){
+                resumePriority=true;
+                return true;
+            }
+            if(command!="yieldStackFast")return false;
+            StartStackPass(fast:true);
+            return true;
+        }
         var method=new JMethod(-231,"java/lang/Object","tablePriority","()Ljava/util/List;",8,0,1,Array.Empty<JHandler>(),(rt,frame)=>{
             if(frame.Pc==1)return Waiting?JStep.Yield:JStep.Return(answer);
             if(!rt.Tick()||rt.SliceExpired)return JStep.Yield;
+            if(frame.Pc==0&&stackContinuation){
+                PublishPrompt("正在自动让过堆叠",StackContinuationInput,ok:false);
+                View.stackContinuation=true;
+                frame.Pc=2;
+                return JStep.Yield;
+            }
+            if(frame.Pc==2){
+                if(Waiting)return JStep.Yield;
+                if(!resumePriority)return JStep.Return(default);
+                frame.Pc=3;
+            }
+            scan??=CollectActions(seat,!human,legal,botWindow==null?null:ability=>BotConsiderAction(ability,botWindow,ally,seat),
+                mayHaveAlternativeCosts==null?null:card=>BotConsiderBattlefieldCard(card,mayHaveAlternativeCosts),
+                ally!=RaidAllyPolicy.General&&botWindow is {OwnMain:true,StackEmpty:true}).GetEnumerator();
+            var previousRandom=tape.PreviewRandom;
+            if(human)tape.PreviewRandom=previewRandom??=new Random(unchecked((int)(Seed^(Seed>>32))));
             checkingActions=true;
-            try{if((botWindow==null||legal.Count<20)&&scan.MoveNext())return JStep.Continue;}finally{checkingActions=false;}
+            try{if((botWindow==null||legal.Count<20)&&scan.MoveNext())return JStep.Continue;}
+            finally{checkingActions=false;tape.PreviewRandom=previousRandom;}
             scan.Dispose();
             if(phaseLesson!=null&&LessonSpell is string lessonSpell){
                 if(lessonStep==1)RequireLesson(!legal.Any(sa=>B(sa,"isSpell")&&Name(C(sa,"getHostCard","()Lforge/game/card/Card;"))=="Chain Lightning"),
@@ -267,15 +469,14 @@ public sealed partial class HeadlessMatch
                 bool allowLand=lessonStep is 5 or 7;
                 legal.RemoveAll(sa=>!B(sa,"isManaAbility")&&!(allowLand&&B(sa,"isLandAbility"))&&Name(C(sa,"getHostCard","()Lforge/game/card/Card;"))!=lessonSpell);
             }
-            if(seat==1)return JStep.Return(botWindow==null?PickPriority(seat,legal):BotPriority(legal,botWindow));
+            if(!human){
+                var selected=botWindow==null?PickPriority(seat,legal):BotPriority(legal,botWindow,seat,ally);
+                if(selected.Reference==null&&g.Rt.StaticSourceRevision==priorityQuoteRevision)passiveAutoPass=true;
+                return JStep.Return(selected);
+            }
             string phase=g.Rt.InspectEnumName(C(g.Phase,"getPhase","()Lforge/game/phase/PhaseType;"))??"";
             var window=(C(g.Phase,"getTurn","()I").Int,phase);
-            bool stop=phaseLesson!=null||phaseStops.Contains(phase)&&lastPriorityWindow!=window;
-            if(skippingTurn==window.Item1){
-                if(phase!="END_OF_TURN"&&phase!="CLEANUP")return JStep.Return(JValue.R(null));
-                stop=true;
-            }
-            skippingTurn=-1;
+            bool stop=reachedYieldDestination||phaseLesson!=null||phaseStops.Contains(phase)&&lastPriorityWindow!=window;
             lastPriorityWindow=window;
             if(!stop && legal.Count==0 && B(g.Stack,"isEmpty"))return JStep.Return(JValue.R(null));
             actions=legal;
@@ -332,13 +533,26 @@ public sealed partial class HeadlessMatch
         });
         return JHostResult.Schedule(new JFrame(method,default,Array.Empty<JValue>()));
     }
+    void StartStackPass(bool fast)
+    {
+        // The user can resume at the next boundary. Only quote legal responses
+        // there if they stop auto-yielding rather than submitting another pass.
+        automaticStackPasses=3;
+        continueStackWithoutActionQuote=fast&&projectedTableSize>=100;
+        passiveAutoPass=g.Rt.StaticSourceRevision==priorityQuoteRevision;
+        answer=default;
+    }
     bool Priority(string cmd,int[] ids)
     {
-        if(cmd=="skipEnd"&&View.choice==null&&View.phase!="END_OF_TURN"&&View.phase!="CLEANUP"){skippingTurn=View.turn;answer=default;return true;}
-        if(cmd=="yieldStack"&&View.choice==null&&View.okLabel=="OK"&&phaseLesson==null&&!B(g.Stack,"isEmpty")){
-            // Keep automatic waits short so the table can resume responding between batches.
-            automaticStackPasses=3;
+        if(cmd=="skipEnd"&&View.choice==null&&(archenemyRoster!=null||View.phase is not ("END_OF_TURN" or "CLEANUP"))){
+            skippingTurn=View.turn;
+            automaticStackPasses=0;
+            continueStackWithoutActionQuote=false;
             answer=default;
+            return true;
+        }
+        if((cmd is "yieldStack" or "yieldStackFast")&&View.choice==null&&View.okLabel=="OK"&&phaseLesson==null&&!B(g.Stack,"isEmpty")){
+            StartStackPass(cmd=="yieldStackFast");
             return true;
         }
         if(cmd=="ok"&&View.choice==null){
@@ -346,6 +560,7 @@ public sealed partial class HeadlessMatch
                 if(lessonStep!=7)return false;
                 lessonSecondMainPassed=true;
             }
+            passiveAutoPass=g.Rt.StaticSourceRevision==priorityQuoteRevision;
             answer=JValue.R(null);return true;
         }
         if(cmd=="choice"&&View.choice!=null){
@@ -359,7 +574,7 @@ public sealed partial class HeadlessMatch
             }
             answer=g.Rt.ListOf(new[]{actions[ids[0]]});return true;
         }
-        if(View.choice!=null||ids.Length!=1||cmd is not ("card" or "cardUseLand" or "cardMana" or "cardAbility" or "cardLand" or "cardChannel" or "cardPrepared"))return false;
+        if(View.choice!=null||ids.Length!=1||cmd is not ("card" or "cardUseLand" or "cardMana" or "cardAbility" or "cardLand" or "cardChannel" or "cardPrepared" or "cardSpell"))return false;
         return ChoosePriorityCard(cmd,ids[0]);
     }
 
@@ -394,6 +609,7 @@ public sealed partial class HeadlessMatch
             "cardLand"=>B(v.sa,"isLandAbility"),
             "cardChannel"=>IsChannelAbility(v.sa),
             "cardPrepared"=>preparedActionSourceIds[v.i]>=0,
+            "cardSpell"=>actionCardIds[v.i]==id&&B(v.sa,"isSpell"),
             _=>true
         }).ToArray();
         if(choices.Length==0)return false;
@@ -416,20 +632,33 @@ public sealed partial class HeadlessMatch
         return wait;
     }
     string Name(JValue card)=>g.Rt.StringValue(C(card,"getName","()Ljava/lang/String;"));
-    CardView Card(JValue card,string zone){
+    CardView Card(JValue card,string zone,Dictionary<JObject,CardView?>? stackFaces=null){
         bool hidden=B(card,"isFaceDown")&&C(card,"mayPlayerLook","(Lforge/game/player/Player;)Z",g.Players[0]).Int==0;
-        bool creature=B(card,"isCreature");
+        var currentType=C(card,"getType","()Lforge/card/CardTypeView;");
+        bool creature=B(currentType,"isCreature");
         var row=new CardView{id=C(card,"getId","()I").Int,name=hidden?"面朝下的牌":Name(card),zone=zone,
             text=hidden?"":g.Rt.StringValue(C(card,"getOracleText","()Ljava/lang/String;")),mana=hidden?"":g.Rt.StringValue(C(C(card,"getManaCost","()Lforge/card/mana/ManaCost;"),"toString","()Ljava/lang/String;")),
-            type=hidden?"":g.Rt.StringValue(C(C(card,"getType","()Lforge/card/CardTypeView;"),"toString","()Ljava/lang/String;")),creature=creature,land=B(card,"isLand"),tapped=B(card,"isTapped"),token=B(card,"isToken"),
+            type=hidden?"":g.Rt.StringValue(C(currentType,"toString","()Ljava/lang/String;")),creature=creature,land=B(currentType,"isLand"),tapped=B(card,"isTapped"),token=B(card,"isToken"),
             counters=Counters(card),
             damage=zone=="Battlefield"?C(card,"getDamage","()I").Int:0,summoningSick=zone=="Battlefield"&&creature&&B(card,"isSick"),
             power=creature?C(card,"getNetPower","()I").Int:0,toughness=creature?C(card,"getNetToughness","()I").Int:0};
-        row.preparedCopy=!hidden&&row.token&&(zone is "Exile" or "Stack")&&
+        if(stackFaces!=null&&stackFaces.TryGetValue(card.Reference!,out var stackFace)&&stackFace==null){
+            var face=row.CopyForTable();
+            face.zone="Stack";
+            face.damage=0;
+            face.summoningSick=false;
+            ProjectCardArt(card,face,hidden);
+            stackFaces[card.Reference!]=face;
+        }
+        ProjectCardArt(card,row,hidden);
+        if(zone=="Battlefield")ProjectPermanentDetails(card,currentType,row,hidden);
+        return row;
+    }
+    void ProjectCardArt(JValue card,CardView row,bool hidden)
+    {
+        row.preparedCopy=!hidden&&row.token&&(row.zone is "Exile" or "Stack")&&
             g.Rt.InspectEnumName(C(card,"getCurrentStateName","()Lforge/card/CardStateName;"))=="PreparedSpell";
         if(!hidden&&!row.preparedCopy&&(row.token||B(card,"isEmblem")))ProjectTokenArt(card,row);
-        if(zone=="Battlefield")ProjectPermanentDetails(card,row,hidden);
-        return row;
     }
     void ProjectTokenArt(JValue card,CardView row)
     {
@@ -447,18 +676,20 @@ public sealed partial class HeadlessMatch
         // permanent's displayed name and identifies the correct transformed face.
         string printed=Name(face);
         if(printed.Length!=0&&printed!=row.name)row.artKey=printed;
-        if(image.Length!=0||!g.Rt.InspectFields(card.Reference!).TryGetValue("forge/game/card/Card.paperCard:Lforge/item/IPaperCard;",out var paper)
-            ||paper.Reference?.ClassName!="forge/item/PaperToken")return;
+        if(image.Length!=0)return;
+        var paper=g.Rt.GetField(card,"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;");
+        if(paper.Reference?.ClassName!="forge/item/PaperToken")return;
         bool back=B(card,"isBackSide");
         if(!back&&Name(paper)!=printed)return;
         row.tokenKey=OptionalText(C(paper,"getImageFilename","(I)Ljava/lang/String;",JValue.I(1)));
         if(row.tokenKey.Length!=0)row.artKey="Tokens/"+row.tokenKey+(back?"$alt":"");
     }
+    string SeatName(int seat)=>archenemyRoster?[seat]??(seat==0?"你":"BOT");
     TargetView? Target(JValue value,IReadOnlyDictionary<int,int>? stackIds=null)
     {
         if(value.Reference==null)return null;
         int seat=Seat(value);
-        if(seat>=0)return new TargetView{kind="player",id=seat,name=seat==0?"你":"BOT"};
+        if(seat>=0)return new TargetView{kind="player",id=seat,name=SeatName(seat)};
         if(g.Rt.IsInstance(value.Reference,"forge/game/card/Card"))return new TargetView{kind="card",id=C(value,"getId","()I").Int,name=B(value,"isFaceDown")?"面朝下的牌":Name(value)};
         if(g.Rt.IsInstance(value.Reference,"forge/game/spellability/SpellAbility")){
             if(stackIds!=null)
@@ -478,13 +709,30 @@ public sealed partial class HeadlessMatch
     MatchView ProjectTable(){
         var phase=C(g.Phase,"getPhase","()Lforge/game/phase/PhaseType;");
         bool over=B(g.Game,"isGameOver");
-        var view=new MatchView{turn=C(g.Phase,"getTurn","()I").Int,phase=opening?"MULLIGAN":g.Rt.InspectEnumName(phase)??"",
+        bool directed=!over&&DirectorControls();
+        int turn=C(g.Phase,"getTurn","()I").Int;
+        string notice=directed?"导演模组 · AI 正在代你行动":lastNotice;
+        if(!over&&!directed&&completedDirectorTurn>0&&turn==completedDirectorTurn+1&&string.IsNullOrEmpty(notice))
+            notice=$"导演模组 · 第 {completedDirectorTurn} 回合已由 AI 执行";
+        var view=new MatchView{archenemy=archenemyRoster!=null,turn=turn,phase=opening?"MULLIGAN":g.Rt.InspectEnumName(phase)??"",
             activePlayerId=Seat(C(g.Phase,"getPlayerTurn","()Lforge/game/player/Player;")),
-            priorityPlayerId=Seat(C(g.Phase,"getPriorityPlayer","()Lforge/game/player/Player;")),status=over?"finished":"playing",gameOver=over,notice=lastNotice,prompt="正在推进对局"};
-        view.players=g.Players.Select((p,seat)=>new PlayerView{id=seat,local=seat==0,name=seat==0?"你":"BOT",lost=B(p,"hasLost"),life=g.Life(seat),
-            command=CommandState(p,seat),counters=Counters(p),handCount=g.Count(seat,"Hand"),libraryCount=g.Count(seat,"Library"),cards=(seat==0?humanZones:zones).SelectMany(z=>Zone(seat,z)
+            priorityPlayerId=Seat(C(g.Phase,"getPriorityPlayer","()Lforge/game/player/Player;")),status=over?"finished":"playing",gameOver=over,
+            notice=notice,directorTurn=directed,prompt="正在推进对局"};
+        view.schemeRoster=schemeRoster;
+        view.lastScheme=lastScheme;
+        if(anteGame)ProjectAnte(view);
+        var spells=Items(g.Stack).Select(entry=>{
+            var ability=C(entry,"getSpellAbility","()Lforge/game/spellability/SpellAbility;");
+            return (Id:C(entry,"getId","()I").Int,Ability:ability,Source:C(ability,"getHostCard","()Lforge/game/card/Card;"));
+        }).ToArray();
+        var stackFaces=new Dictionary<JObject,CardView?>();
+        foreach(var spell in spells)stackFaces.TryAdd(spell.Source.Reference!,null);
+        view.players=g.Players.Select((p,seat)=>new PlayerView{id=seat,local=seat==0,name=SeatName(seat),lost=B(p,"hasLost"),life=g.Life(seat),
+            command=CommandState(p,seat),counters=Counters(p),handCount=g.Count(seat,"Hand"),libraryCount=g.Count(seat,"Library"),
+            schemeDeckCount=archenemyRoster!=null&&seat==1?g.Count(seat,"SchemeDeck"):0,
+            cards=(seat==0||archenemyRoster!=null&&seat>=2?humanZones:zones).SelectMany(z=>Zone(seat,z)
                 .Where(c=>z!="Command"||B(c,"getRenderForUI")&&(companions[seat]==null||!Name(c).EndsWith(" Companion Effect",StringComparison.Ordinal)))
-                .Select(c=>{var row=Card(c,z);row.companion=z=="Command"&&row.name==companions[seat];return row;})).ToArray(),
+                .Select(c=>{var row=Card(c,z,stackFaces);row.companion=z=="Command"&&row.name==companions[seat];return row;})).ToArray(),
             manaPool=ManaPoolView(seat)
         }).ToArray();
         foreach(var player in view.players){
@@ -495,17 +743,15 @@ public sealed partial class HeadlessMatch
         }
         var combat=C(g.Game,"getCombat","()Lforge/game/combat/Combat;");
         if(combat.Reference!=null)ProjectCombat(view,combat);
-        var spells=Items(g.Stack).Select(entry=>(Id:C(entry,"getId","()I").Int,
-            Ability:C(entry,"getSpellAbility","()Lforge/game/spellability/SpellAbility;"))).ToArray();
         projectedStackIds.Clear();
         foreach(var spell in spells)projectedStackIds.TryAdd(C(spell.Ability,"getId","()I").Int,spell.Id);
-        var stackFaces=new Dictionary<JObject,CardView>();
         view.stackItems=spells.Select(spell=>{
             var sa=spell.Ability;
-            var source=C(sa,"getHostCard","()Lforge/game/card/Card;");
-            if(!stackFaces.TryGetValue(source.Reference!,out var face)){
+            var source=spell.Source;
+            var face=stackFaces[source.Reference!];
+            if(face==null){
                 face=Card(source,"Stack");
-                stackFaces.Add(source.Reference!,face);
+                stackFaces[source.Reference!]=face;
             }
             return new StackView{id=spell.Id,source=face,
                 targets=Items(C(sa,"getTargets","()Lforge/game/spellability/TargetChoices;"))

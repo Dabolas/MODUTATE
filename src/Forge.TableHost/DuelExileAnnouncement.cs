@@ -11,7 +11,7 @@ public sealed partial class HeadlessMatch
         targetsAfterAnnouncement=sa=>OptionalText(C(sa,"getParam","(Ljava/lang/String;)Ljava/lang/String;",g.S("Announce")))=="Exiled";
         var ordinary=g.Decision("announceRequirements")!;
         g.SetDecision("announceRequirements",(controller,args)=>{
-            if(checkingActions||ControllerSeat(controller)!=0)return ordinary(controller,args);
+            if(checkingActions||!HumanDecision(controller))return ordinary(controller,args);
             var sa=args[0];
             string value=OptionalText(args[3]);
             if(value=="Exiled"&&AnnouncedHandExileCost(sa) is {Reference:not null} part)

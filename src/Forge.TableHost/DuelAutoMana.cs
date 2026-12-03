@@ -14,8 +14,214 @@ public sealed partial class HeadlessMatch
     const string ManaShard="Lforge/card/mana/ManaCostShard;";
     const string SpellObject="Lforge/game/spellability/SpellAbility;";
     const string ManaCostObject="Lforge/game/cost/Cost;";
-    readonly List<ManaOption[]>?[] priorityManaSources=new List<ManaOption[]>?[2];
+    readonly List<ManaOption[]>?[] priorityManaSources;
     bool? priorityHasManaModifiers;
+    bool shareRaidManaQuote;
+
+    void BindRaidQuoteInvalidation()
+    {
+        // Legality queries in one priority window share a board. Forge may
+        // temporarily preview another face or recompute static effects. From
+        // that point use the original per-ability checks until priority changes.
+        void Watch(string owner,string method,string descriptor){
+            var original=g.Rt.Program.Classes[owner].Methods[method+descriptor];
+            g.Rt.Bind(owner,method,descriptor,(_,receiver,args)=>{
+                if(checkingActions){
+                    if(raidCascadeOnlyStack==true)raidCascadeOnlyStack=null;
+                    shareRaidManaQuote=false;
+                    priorityHasManaModifiers=null;
+                    priorityManaReplacements=null;
+                    raiseQuoteRevision=-2;
+                }
+                return JHostResult.Schedule(new JFrame(original,receiver,args));
+            });
+        }
+        Watch("forge/game/GameAction","checkStaticAbilities","(ZLjava/util/Set;Lforge/game/card/CardCollectionView;Ljava/util/Set;)V");
+        Watch("forge/game/card/Card","setState","(Lforge/card/CardStateName;ZZ)Z");
+    }
+    [Flags]
+    enum ManaReplacements { None=0, TapProhibition=1, Production=2, Tap=4 }
+    ManaReplacements? priorityManaReplacements;
+    bool noTapReplacementQuote;
+    JValue ordinaryQuotedAbility, ordinaryQuotedCost;
+    long raiseQuoteRevision=-2;
+    bool noBoardRaiseCost;
+    int reusedPlainCostQuotes;
+    ManaPaymentCheck? manaPaymentCheck;
+    readonly HashSet<string> manaPaymentProofFailures=new(StringComparer.Ordinal);
+
+    sealed class ManaPaymentCheck(JObject ability,bool reuse)
+    {
+        internal readonly JObject Ability=ability;
+        internal readonly bool Reuse=reuse;
+        internal bool RanStatic;
+    }
+
+    bool CanReuseTapManaPaymentChecks(ManaOption option)
+    {
+        if(option.AdditionalCost){manaPaymentProofFailures.Add("additional cost "+Name(option.Card));return false;}
+        if(!IsPoolOnlyMana(option.Ability,activation:true)){manaPaymentProofFailures.Add("nonstandard mana "+Name(option.Card));return false;}
+        if(FindManaReplacements()!=ManaReplacements.None){manaPaymentProofFailures.Add("replacement");return false;}
+        if(!ProveCascadeOnlyStack(entryPreview:true,stableStateTail:true)){manaPaymentProofFailures.Add("static");return false;}
+        const string type="forge/game/trigger/TriggerHandler";
+        var handler=C(g.Game,"getTriggerHandler","()L"+type+";");
+        if(C(handler,"getWaitingTriggerCount","()I").Int>=9990)return false;
+        foreach(string list in new[]{"activeTriggers","delayedTriggers"})
+            foreach(var trigger in Items(g.Rt.GetField(handler,type,list,"Ljava/util/List;"))){
+                string? mode=g.Rt.InspectEnumName(C(trigger,"getMode","()Lforge/game/trigger/TriggerType;"));
+                if(mode is not ("Taps" or "TapsForMana" or "ManaAdded" or "SpellAbilityCast" or "AbilityCast" or
+                    "AbilityResolves" or "AbilityTriggered"))continue;
+                if(mode=="TapsForMana"&&list=="activeTriggers"){
+                    var script=g.Rt.MapItems(C(trigger,"getMapParams","()Ljava/util/Map;"));
+                    if(script.All(row=>OptionalText(row.Key) is "Mode" or "ValidCard" or "Activator" or "Produced" or
+                       "Execute" or "TriggerZones" or "Static" or "TriggerDescription")&&
+                       IsPoolOnlyMana(C(trigger,"getOverridingAbility","()"+SpellObject),activation:false))continue;
+                    string valid=OptionalText(C(trigger,"getParam","(Ljava/lang/String;)Ljava/lang/String;",g.S("ValidCard")));
+                    if(valid is "Land" or "Land.Basic" or "Permanent.nonLand" or "Artifact" or "Creature" or "Card.Self" or "Card.AttachedBy"&&
+                       C(trigger,"matchesValidParam","(Ljava/lang/String;Ljava/lang/Object;)Z",g.S("ValidCard"),option.Card).Int==0)
+                        continue;
+                }
+                manaPaymentProofFailures.Add("trigger "+mode+" on "+Name(C(trigger,"getHostCard","()"+BotCard)));
+                return false;
+            }
+        return true;
+    }
+
+    bool IsPoolOnlyMana(JValue ability,bool activation)
+    {
+        if(ability.Reference==null||g.Rt.InspectEnumName(C(ability,"getApi","()Lforge/game/ability/ApiType;"))!="Mana"||
+           B(ability,"usesTargeting")||C(ability,"getSubAbility","()Lforge/game/spellability/AbilitySub;").Reference!=null)return false;
+        if(activation){
+            if(ability.Reference.ClassName!="forge/game/ability/AbilityApiBased"||!B(ability,"isManaAbility"))return false;
+            var cost=C(ability,"getPayCosts","()"+ManaCostObject);
+            if(!ContainsOnlySingleTap(cost,ability)){
+                manaPaymentProofFailures.Add("cost "+Name(C(ability,"getHostCard","()"+BotCard))+" "+
+                    string.Join(",",Items(C(cost,"getCostParts","()Ljava/util/List;")).Select(part=>part.Reference?.ClassName)));
+                return false;
+            }
+        }
+        var script=g.Rt.MapItems(C(ability,"getMapParams","()Ljava/util/Map;"));
+        foreach(var row in script){
+            string value=OptionalText(row.Value);
+            if(OptionalText(row.Key) switch {
+                "AB"=>activation&&value=="Mana",
+                "DB"=>!activation&&value=="Mana",
+                "Cost"=>activation&&value=="T",
+                "Produced"=>value is "W" or "U" or "B" or "R" or "G" or "C" or "Combo ColorIdentity",
+                "Amount"=>int.TryParse(value,out int count)&&count>0,
+                "Defined"=>value is "You" or "TriggeredActivator" or "TriggeredCardController",
+                "SpellDescription" or "StackDescription" or "Secondary"=>true,
+                _=>false
+            })continue;
+            manaPaymentProofFailures.Add("script "+Name(C(ability,"getHostCard","()"+BotCard))+" "+OptionalText(row.Key)+"="+value);
+            return false;
+        }
+        return true;
+    }
+
+    bool ContainsOnlySingleTap(JValue cost,JValue ability)
+    {
+        if(cost.Reference==null)return false;
+        var parts=Items(C(cost,"getCostParts","()Ljava/util/List;"));
+        return parts.Count(part=>part.Reference?.ClassName=="forge/game/cost/CostTap")==1&&parts.All(part=>
+            part.Reference?.ClassName=="forge/game/cost/CostTap"||part.Reference?.ClassName=="forge/game/cost/CostPartMana"&&
+            B(C(part,"getManaCostFor","("+SpellObject+")Lforge/card/mana/ManaCost;",ability),"isZero"));
+    }
+
+    void InstallManaQuotePaths()
+    {
+        const string owner="forge/game/replacement/ReplacementHandler";
+        const string descriptor="(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;)Ljava/util/List;";
+        var original=g.Rt.Program.Classes[owner].Methods["getReplacementList"+descriptor];
+        const string runDescriptor="(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;";
+        var run=g.Rt.Program.Classes[owner].Methods["run"+runDescriptor];
+        g.Rt.Bind(owner,"getReplacementList",descriptor,(rt,receiver,args)=>{
+            if(TryCollectCombatDamageReplacements(receiver,args,out var candidates))return JHostResult.Complete(candidates);
+            if(args[0].Reference is {} mode&&unseenRaidReplacements.Contains(mode)||
+               noTapReplacementQuote&&rt.InspectEnumName(args[0])=="Tap"&&rt.InspectEnumName(args[2])=="CantHappen"||
+               CanShareRaidEntryPreview(run,args))return JHostResult.Complete(rt.ListOf(Array.Empty<JValue>()));
+            return JHostResult.Schedule(new JFrame(original,receiver,args));
+        });
+
+        const string costAdjustment="forge/game/cost/CostAdjustment";
+        const string adjustDescriptor="("+ManaCostObject+SpellObject+"Z)"+ManaCostObject;
+        var adjust=g.Rt.Program.Classes[costAdjustment].Methods["adjust"+adjustDescriptor];
+        g.Rt.Bind(costAdjustment,"adjust",adjustDescriptor,(_,receiver,args)=>{
+            bool ordinary=ordinaryQuotedAbility.Reference!=null&&ReferenceEquals(args[1].Reference,ordinaryQuotedAbility.Reference)&&
+                ReferenceEquals(args[0].Reference,ordinaryQuotedCost.Reference)&&args[2].Int==0;
+            if(!ordinary&&!CanQuotePlainCost(args))
+                return JHostResult.Schedule(new JFrame(adjust,receiver,args));
+
+            // A plain tap activation has no spell-only adjustment, no local
+            // RaiseCost parameter, and the quote already ruled out static raises.
+            var copy=C(args[0],"copy","()"+ManaCostObject);
+            C(args[1],"setMaxWaterbend","("+ManaCostObject+")V",copy);
+            return JHostResult.Complete(copy);
+        });
+    }
+
+    bool CanQuotePlainCost(JValue[] args)
+    {
+        var ability=args[1];
+        if(!checkingActions||archenemyRoster==null||args[0].Reference==null||args[2].Int!=0||
+           B(ability,"isTrigger")||B(ability,"isCastFaceDown")||
+           C(ability,"hasParam","(Ljava/lang/String;)Z",g.S("RaiseCost")).Int!=0)return false;
+        var host=C(ability,"getHostCard","()"+BotCard);
+        if(host.Reference==null||B(host,"isCommander"))return false;
+        bool NoRaise(JValue card)=>
+            Items(C(card,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")).All(trait=>
+                C(trait,"checkMode","(Lforge/game/staticability/StaticAbilityMode;)Z",
+                    g.Enum("forge/game/staticability/StaticAbilityMode","RaiseCost")).Int==0);
+        long revision=g.Rt.StaticSourceRevision;
+        if(revision<0||raiseQuoteRevision!=revision){
+            noBoardRaiseCost=g.Rt.PossibleRaiseCostSources(g.Game) is {} possible&&possible.All(NoRaise);
+            raiseQuoteRevision=g.Rt.StaticSourceRevision;
+        }
+        if(!noBoardRaiseCost||!NoRaise(host))return false;
+        reusedPlainCostQuotes++;
+        return true;
+    }
+
+    ManaReplacements FindManaReplacements()
+    {
+        if(raidTapEvent.Reference is {} tap&&unseenRaidReplacements.Contains(tap)&&
+           unseenRaidReplacements.Contains(raidProduceEvent.Reference!))return ManaReplacements.None;
+        var modes=ManaReplacements.None;
+        foreach(var card in Items(C(g.Game,"getCardsInGame","()Lforge/game/card/CardCollectionView;")))
+            foreach(var effect in Items(C(card,"getReplacementEffects","()Lforge/util/collect/FCollectionView;"))){
+                var mode=g.Rt.InspectEnumName(C(effect,"getMode","()Lforge/game/replacement/ReplacementType;"));
+                if(mode=="ProduceMana")modes|=ManaReplacements.Production;
+                if(mode=="Tap"){
+                    modes|=ManaReplacements.Tap;
+                    if(g.Rt.InspectEnumName(C(effect,"getLayer","()Lforge/game/replacement/ReplacementLayer;"))=="CantHappen")
+                        modes|=ManaReplacements.TapProhibition;
+                }
+                if(modes==(ManaReplacements.Tap|ManaReplacements.TapProhibition|ManaReplacements.Production))return modes;
+            }
+        return modes;
+    }
+
+    ManaReplacements QuoteManaReplacements()=>checkingActions
+        ?priorityManaReplacements??=FindManaReplacements()
+        :FindManaReplacements();
+
+    // The scope only covers the ordinary tap-mana legality calls. Real events
+    // and boards with a potential Tap replacement still use Forge's full check.
+    bool QuoteTapMana(JValue ability,JValue tapCost,ManaReplacements replacements,Func<bool> read)
+    {
+        bool previous=noTapReplacementQuote;
+        var previousAbility=ordinaryQuotedAbility;
+        var previousCost=ordinaryQuotedCost;
+        noTapReplacementQuote=(replacements&ManaReplacements.TapProhibition)==0;
+        ordinaryQuotedAbility=ability;
+        ordinaryQuotedCost=tapCost;
+        try{return read();}
+        finally{
+            noTapReplacementQuote=previous;
+            ordinaryQuotedAbility=previousAbility;
+            ordinaryQuotedCost=previousCost;
+        }
+    }
 
     bool HasManaActionModifiers()
     {
@@ -24,18 +230,19 @@ public sealed partial class HeadlessMatch
         var prohibit=g.Enum(modeType,"CantBeActivated");
         var alternate=g.Enum(modeType,"AlternativeCost");
         var zones=g.Rt.GetStatic("forge/game/zone/ZoneType","STATIC_ABILITIES_SOURCE_ZONES","Ljava/util/EnumSet;");
-        var cards=Items(C(g.Game,"getCardsIn","(Ljava/lang/Iterable;)Lforge/game/card/CardCollectionView;",zones));
+        var cards=g.Rt.PossibleActivationModifierSources(g.Game) ??
+            Items(C(g.Game,"getCardsIn","(Ljava/lang/Iterable;)Lforge/game/card/CardCollectionView;",zones));
         foreach(var card in cards)
             foreach(var trait in Items(C(card,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")))
                 if(C(trait,"checkMode","(L"+modeType+";)Z",raise).Int!=0||
                    C(trait,"checkMode","(L"+modeType+";)Z",prohibit).Int!=0||
-                   C(trait,"checkMode","(L"+modeType+";)Z",alternate).Int!=0)return true;
+                   MayChangeActivationCost(trait,alternate))return true;
         return false;
     }
 
     JValue OrdinaryTapManaCost(JValue card,JValue ability)
     {
-        if(ability.Reference?.ClassName!="forge/game/ability/AbilityApiBased"||!B(ability,"isManaAbility")||
+        if(ability.Reference?.ClassName!="forge/game/ability/AbilityApiBased"||!B(ability,"isActivatedAbility")||!B(ability,"isManaAbility")||
            !B(card,"isBasicLand")||!B(card,"isInPlay")||!B(ability,"isIntrinsic")||B(ability,"usesTargeting")||
            !ReferenceEquals(card.Reference,C(ability,"getHostCard","()Lforge/game/card/Card;").Reference)||
            g.Rt.InspectEnumName(C(ability,"getApi","()Lforge/game/ability/ApiType;"))!="Mana"||
@@ -48,21 +255,38 @@ public sealed partial class HeadlessMatch
         return parts.Length==1&&parts[0].Reference?.ClassName=="forge/game/cost/CostTap"?cost:default;
     }
 
-    JValue[]? QuoteOrdinaryLandAbilities(JValue card,int seat)
+    JValue[]? QuoteSimpleBattlefieldAbilities(JValue card,int seat)
     {
         var player=g.Players[seat];
-        if(!checkingActions||!B(card,"isBasicLand")||!B(card,"isInPlay")||B(card,"isFaceDown")||B(card,"isModal")||
-           g.Rt.InspectEnumName(C(card,"getCurrentStateName","()Lforge/card/CardStateName;"))!="Original"||
-           !ReferenceEquals(C(card,"getController","()Lforge/game/player/Player;").Reference,player.Reference))return null;
+        if(checkingActions&&g.Rt.TryPrepareInertPriorityPermanent(card,player))return Array.Empty<JValue>();
+        if(!checkingActions||!B(card,"isInPlay")||B(card,"isFaceDown")||B(card,"isModal")||
+           g.Rt.InspectEnumName(C(card,"getCurrentStateName","()Lforge/card/CardStateName;"))!="Original")return null;
         var abilities=Items(C(card,"getSpellAbilities","()Lforge/util/collect/FCollectionView;"));
+        if(abilities.Length==0)return Array.Empty<JValue>();
+        if(abilities.Length==1&&abilities[0].Reference?.ClassName=="forge/game/spellability/SpellPermanent"&&
+           !B(abilities[0],"isAdventure")&&ReferenceEquals(C(abilities[0],"getHostCard","()Lforge/game/card/Card;").Reference,card.Reference)){
+            // Forge offers neither the spell nor its alternative costs while this card is in play.
+            C(abilities[0],"setActivatingPlayer","(Lforge/game/player/Player;)V",player);
+            C(abilities[0],"clearPipsToReduce","()V");
+            return Array.Empty<JValue>();
+        }
         // CardState supplies the intrinsic land-play ability as well as mana.
         // The land-play ability is unavailable for a card already in play.
-        if(abilities.Length!=2||abilities[0].Reference?.ClassName!="forge/game/spellability/LandAbility"||
-           OrdinaryTapManaCost(card,abilities[1]).Reference==null||
-           (priorityHasManaModifiers??=HasManaActionModifiers()))return null;
+        if(abilities.Length!=2||abilities[0].Reference?.ClassName!="forge/game/spellability/LandAbility")return null;
+        var tapCost=OrdinaryTapManaCost(card,abilities[1]);
+        if(tapCost.Reference==null)return null;
+        bool controlsLand=ReferenceEquals(C(card,"getController","()Lforge/game/player/Player;").Reference,player.Reference);
+        if(priorityHasManaModifiers??=HasManaActionModifiers())return null;
+        if(!controlsLand){
+            if(C(abilities[1],"hasParam","(Ljava/lang/String;)Z",g.S("Activator")).Int!=0||
+               C(player,"hasKeyword","(Ljava/lang/String;)Z",g.S("Piracy")).Int!=0)return null;
+            return Array.Empty<JValue>();
+        }
         foreach(var ability in abilities)
             C(ability,"setActivatingPlayer","(Lforge/game/player/Player;)V",player);
-        return C(abilities[1],"canPlay","(Z)Z",JValue.I(1)).Int!=0?new[]{abilities[1]}:Array.Empty<JValue>();
+        if(B(card,"isTapped"))return Array.Empty<JValue>();
+        return QuoteTapMana(abilities[1],tapCost,QuoteManaReplacements(),()=>C(abilities[1],"canPlay","(Z)Z",JValue.I(1)).Int!=0)
+            ?new[]{abilities[1]}:Array.Empty<JValue>();
     }
 
     bool? QuoteOrdinaryManaOffer(JValue card,JValue ability,int seat)
@@ -72,18 +296,27 @@ public sealed partial class HeadlessMatch
         if(cost.Reference==null||(priorityHasManaModifiers??=HasManaActionModifiers()))return null;
         // CostTap is the entire cost. There is no X, alternate cost, or target
         // to quote, and the window's static abilities do not change this cost or permission.
-        C(ability,"setMaxWaterbend","("+ManaCostObject+")V",cost);
-        return C(cost,"canPay","("+SpellObject+"Lforge/game/player/Player;Z)Z",ability,g.Players[seat],JValue.I(0)).Int!=0&&
-            B(ability,"isLegalAfterStack");
+        return QuoteTapMana(ability,cost,QuoteManaReplacements(),()=>{
+            if(!B(ability,"canPlay"))return false;
+            C(ability,"setMaxWaterbend","("+ManaCostObject+")V",cost);
+            return C(cost,"canPay","("+SpellObject+"Lforge/game/player/Player;Z)Z",ability,g.Players[seat],JValue.I(0)).Int!=0&&
+                B(ability,"isLegalAfterStack");
+        });
     }
+
+    static readonly string[] ManaPoolSymbols={"W","U","B","R","G","C"};
 
     ManaView[] ManaPoolView(int seat)
     {
-        var floating=Items(g.ManaPool(seat)).Select(m=>(Color:C(m,"getColor","()B").Int,Snow:B(m,"isSnow"))).ToArray();
-        return new[]{"W","U","B","R","G","C"}.Select(symbol=>{
-            int color=ManaMask(symbol);
-            return new ManaView{id=color,color=symbol,amount=floating.Count(m=>m.Color==color),snowAmount=floating.Count(m=>m.Color==color&&m.Snow)};
-        }).ToArray();
+        var rows=new ManaView[ManaPoolSymbols.Length];
+        for(int i=0;i<rows.Length;i++)rows[i]=new ManaView{id=ManaMask(ManaPoolSymbols[i]),color=ManaPoolSymbols[i]};
+        foreach(var mana in Items(g.ManaPool(seat))){
+            int index=C(mana,"getColor","()B").Int switch{1=>0,2=>1,4=>2,8=>3,16=>4,32=>5,_=>-1};
+            if(index<0)continue;
+            rows[index].amount++;
+            if(B(mana,"isSnow"))rows[index].snowAmount++;
+        }
+        return rows;
     }
 
     // One group per permanent: a dual land cannot be tapped once for each color.
@@ -91,14 +324,21 @@ public sealed partial class HeadlessMatch
     List<ManaOption[]> BattlefieldMana(int seat=0)
     {
         if(checkingActions&&priorityManaSources[seat] is { } cached)return cached;
+        // Prefer less flexible sources, keeping rainbow lands available.
+        var groups=ScanBattlefieldMana(seat).OrderBy(group=>group.Length).ToList();
+        if(checkingActions)priorityManaSources[seat]=groups;
+        return groups;
+    }
+
+    IEnumerable<ManaOption[]> ScanBattlefieldMana(int seat)
+    {
         var player=g.Players[seat];
-        var groups=new List<ManaOption[]>();
-        var hasModifiers=new Lazy<bool>(HasManaActionModifiers);
+        var hasModifiers=new Lazy<bool>(()=>checkingActions
+            ?priorityHasManaModifiers??=HasManaActionModifiers()
+            :HasManaActionModifiers());
         // Most boards have no effect that replaces mana production. Check for the
         // event type once, then ask about individual outputs only when necessary.
-        var hasReplacement=new Lazy<bool>(()=>Items(C(g.Game,"getCardsInGame","()Lforge/game/card/CardCollectionView;"))
-            .Any(c=>Items(C(c,"getReplacementEffects","()Lforge/util/collect/FCollectionView;"))
-                .Any(r=>g.Rt.InspectEnumName(C(r,"getMode","()Lforge/game/replacement/ReplacementType;"))=="ProduceMana")));
+        var replacements=new Lazy<ManaReplacements>(QuoteManaReplacements);
         foreach(var card in Zone(seat,"Battlefield")){
             if(B(card,"isTapped")||B(card,"isPhasedOut"))continue;
             var options=new List<ManaOption>();
@@ -106,28 +346,25 @@ public sealed partial class HeadlessMatch
                 var previous=C(ability,"getActivatingPlayer","()Lforge/game/player/Player;");
                 try{
                     C(ability,"setActivatingPlayer","(Lforge/game/player/Player;)V",player);
-                    options.AddRange(ManaOutputs(card,ability,hasModifiers,hasReplacement,seat));
+                    options.AddRange(ManaOutputs(card,ability,hasModifiers,replacements,seat));
                 }finally{C(ability,"setActivatingPlayer","(Lforge/game/player/Player;)V",previous);}
             }
-            if(options.Count>0)groups.Add(options.ToArray());
+            if(options.Count>0)yield return options.ToArray();
         }
-        // Prefer less flexible sources, keeping rainbow lands available.
-        groups=groups.OrderBy(group=>group.Length).ToList();
-        if(checkingActions)priorityManaSources[seat]=groups;
-        return groups;
     }
 
-    IEnumerable<ManaOption> ManaOutputs(JValue card,JValue ability,Lazy<bool> hasModifiers,Lazy<bool> hasReplacement,int seat)
+    IEnumerable<ManaOption> ManaOutputs(JValue card,JValue ability,Lazy<bool> hasModifiers,Lazy<ManaReplacements> replacements,int seat)
     {
         var player=g.Players[seat];
         string api=g.Rt.InspectEnumName(C(ability,"getApi","()Lforge/game/ability/ApiType;"))??"";
         if(api!="Mana"&&api!="ManaReflected")yield break;
         bool Has(string key)=>C(ability,"hasParam","(Ljava/lang/String;)Z",g.S(key)).Int!=0;
-        if(B(ability,"usesTargeting")||
-           Has("Optional")||Has("Chooser")||Has("Each")||!B(ability,"canPlay")||!B(ability,"metConditions")||
-           B(C(ability,"getRestrictions","()Lforge/game/spellability/SpellAbilityRestriction;"),"isInstantSpeed"))yield break;
         var tapCost=OrdinaryTapManaCost(card,ability);
         bool ordinary=tapCost.Reference!=null&&!hasModifiers.Value;
+        if(B(ability,"usesTargeting")||
+           Has("Optional")||Has("Chooser")||Has("Each")||
+           !(ordinary?QuoteTapMana(ability,tapCost,replacements.Value,()=>B(ability,"canPlay")):B(ability,"canPlay"))||!B(ability,"metConditions")||
+           B(C(ability,"getRestrictions","()Lforge/game/spellability/SpellAbilityRestriction;"),"isInstantSpeed"))yield break;
         if(!ordinary&&C(ability,"checkRestrictions","(Lforge/game/player/Player;)Z",player).Int==0)yield break;
         var sub=C(ability,"getSubAbility","()Lforge/game/spellability/AbilitySub;");
         int damage=0;
@@ -187,7 +424,7 @@ public sealed partial class HeadlessMatch
         }
         var previews=new Dictionary<string,JValue>();
         foreach(var output in outputs){
-            if(hasReplacement.Value&&HasManaReplacement(card,ability,string.Join(" ",output.Colors),player))continue;
+            if((replacements.Value&ManaReplacements.Production)!=0&&HasManaReplacement(card,ability,string.Join(" ",output.Colors),player))continue;
             JValue Preview(string color){
                 if(!previews.TryGetValue(color,out var mana)){
                     mana=g.New("forge/game/mana/Mana","(BLforge/game/card/Card;Lforge/game/spellability/AbilityManaPart;Lforge/game/player/Player;)V",
@@ -219,12 +456,12 @@ public sealed partial class HeadlessMatch
         return !B(applicable,"isEmpty");
     }
 
-    IEnumerable<ManaOption[]> PayableManaSources(JValue spell,JValue host,int seat)
+    IEnumerable<ManaOption[]> PayableManaSources(JValue spell,JValue host,int seat,IEnumerable<ManaOption[]>? sources=null)
     {
         var cost=C(spell,"getPayCosts","()Lforge/game/cost/Cost;");
         bool tapsSource=cost.Reference!=null&&B(cost,"hasTapCost");
         bool? requiresSource=null;
-        foreach(var group in BattlefieldMana(seat)){
+        foreach(var group in sources??BattlefieldMana(seat)){
             var options=new List<ManaOption>();
             foreach(var option in group){
                 bool own=ReferenceEquals(option.Card.Reference,host.Reference);
@@ -287,7 +524,7 @@ public sealed partial class HeadlessMatch
         }
         var payer=g.Players[seat];
         var pool=g.ManaPool(seat);
-        int availableLife=Math.Max(0,g.Life(seat)-(seat==1?1:0));
+        int availableLife=Math.Max(0,g.Life(seat)-(seat>0?1:0));
         var host=C(spell,"getHostCard","()Lforge/game/card/Card;");
         bool preferOtherSources=B(spell,"isActivatedAbility")&&!B(spell,"isManaAbility")&&B(host,"isLand");
         int hostId=preferOtherSources?C(host,"getId","()I").Int:-1;
@@ -332,7 +569,7 @@ public sealed partial class HeadlessMatch
                 }
                 return false;
             }
-            int budget=seat==1?Math.Max(128,groups.Count*3):int.MaxValue;
+            int budget=seat>0?Math.Max(128,groups.Count*3):int.MaxValue;
             var failed=new HashSet<(int,string,int)>();
             var sharedIds=groups.SelectMany(group=>group).Where(o=>o.PartnerId>=0).Select(o=>o.PartnerId).ToHashSet();
             var used=new SortedSet<int>();
@@ -340,7 +577,7 @@ public sealed partial class HeadlessMatch
             for(int i=groups.Count-1;i>=0;i--)remaining[i]=remaining[i+1]+groups[i].Max(o=>o.Mana.Length);
             bool Search(int index,JValue debt,int lifeRemaining){
                 if(--budget<0)return false;
-                if((reservedLife>0||seat==1)&&lifeRemaining<0)return false;
+                if((reservedLife>0||seat>0)&&lifeRemaining<0)return false;
                 if(B(debt,"isPaid"))return true;
                 if(index==groups.Count||C(debt,"getGenericManaAmount","()I").Int>remaining[index]||
                     Unpaid(debt).Length>remaining[index])return false;
@@ -379,7 +616,27 @@ public sealed partial class HeadlessMatch
             if(FindPlan(primary,balance,reservedLife,false))return true;
             if(!addedSources){
                 addedSources=true;
-                foreach(var group in PayableManaSources(spell,host,seat))
+                IEnumerable<ManaOption[]>? sources=null;
+                if(!quote&&archenemyRoster!=null&&!preferOtherSources&&reservedLife==0&&Unpaid(balance).Length==1){
+                    // The usual search checks single-option groups first. For one symbol,
+                    // stop on the first free group Forge confirms can pay that same symbol.
+                    var scanned=new List<ManaOption[]>();
+                    IEnumerable<ManaOption[]> SingleOptions(){
+                        foreach(var group in ScanBattlefieldMana(seat)){
+                            scanned.Add(group);
+                            if(group.Length==1)yield return group;
+                        }
+                    }
+                    foreach(var group in PayableManaSources(spell,host,seat,SingleOptions())){
+                        var option=group[0];
+                        if(option.AdditionalCost||!option.Mana.Any(mana=>Needed(balance,mana)))continue;
+                        plan.Clear();
+                        plan.Add(option);
+                        return true;
+                    }
+                    sources=scanned.OrderBy(group=>group.Length);
+                }
+                foreach(var group in PayableManaSources(spell,host,seat,sources))
                     (preferOtherSources&&group[0].Id==hostId?sourceOnly:primary).Add(group);
                 if(FindPlan(primary,balance,reservedLife,false))return true;
             }
@@ -428,10 +685,10 @@ public sealed partial class HeadlessMatch
                 if(!TryAllocation(0,count,lifeCost))continue;
                 if(quote)return true;
                 payable.Add(count,(reserved.ToArray(),plan.ToArray()));
-                if(seat==1)break;
+                if(seat>0)break;
             }
             if(payable.Count==0)return false;
-            phyrexianCount=seat==1?payable.Keys.First():ChoosePhyrexianPayment(payable.Keys.ToArray());
+            phyrexianCount=HumanSeat(seat)?ChoosePhyrexianPayment(payable.Keys.ToArray()):payable.Keys.First();
             if(!payable.TryGetValue(phyrexianCount,out var chosen))return false;
             lifeShards=chosen.Shards;
             payment=chosen.Mana;
@@ -439,7 +696,7 @@ public sealed partial class HeadlessMatch
         else if(!PlanMana(due,0))return false;
         if(quote)return true;
         var consequences=new List<string>();
-        foreach(var option in payment.Where(o=>seat==0&&o.AdditionalCost)){
+        foreach(var option in payment.Where(o=>HumanSeat(seat)&&o.AdditionalCost)){
             var effects=new List<string>();
             if(option.Life>0)effects.Add("支付 "+option.Life+" 点生命");
             if(option.Damage>0)effects.Add("对你造成 "+option.Damage+" 点伤害");
@@ -450,10 +707,35 @@ public sealed partial class HeadlessMatch
         if(consequences.Count>0&&TableAnswer(YesNo(string.Join("；",consequences),"确认产费","取消施放")).Int==0)return false;
         ReserveLifeShards(due,lifeShards);
         var spent=C(spell,"getPayingMana","()Ljava/util/List;");
+        long previousBasicPaymentRevision=-1;
+        bool? hasActivationModifiers=null;
         foreach(var option in payment){
             var mana=option.Mana;
             if(option.Ability.Reference!=null){
-                if(!ActivateMana(option,pool,payer))return false;
+                var outerCheck=manaPaymentCheck;
+                bool basic=archenemyRoster!=null&&CanReuseTapManaPaymentChecks(option);
+                if(basic&&(hasActivationModifiers??=HasManaActionModifiers())){
+                    manaPaymentProofFailures.Add("requote "+Name(option.Card));
+                    var cost=C(option.Ability,"getPayCosts","()"+ManaCostObject);
+                    var previous=C(option.Ability,"getActivatingPlayer","()"+BotPlayer);
+                    try{
+                        C(option.Ability,"setActivatingPlayer","("+BotPlayer+")V",payer);
+                        var adjusted=S("forge/game/cost/CostAdjustment","adjust","("+ManaCostObject+SpellObject+"Z)"+ManaCostObject,
+                            cost,option.Ability,JValue.I(0));
+                        basic=ContainsOnlySingleTap(adjusted,option.Ability);
+                    }finally{C(option.Ability,"setActivatingPlayer","("+BotPlayer+")V",previous);}
+                }
+                var activation=basic?new ManaPaymentCheck(option.Ability.Reference!,
+                    previousBasicPaymentRevision>=0&&previousBasicPaymentRevision==g.Rt.StaticSourceRevision):null;
+                if(activation==null)manaPaymentProofFailures.Add("ineligible "+Name(option.Card));
+                else if(!activation.Reuse)manaPaymentProofFailures.Add("first or revision "+Name(option.Card));
+                manaPaymentCheck=activation;
+                try{
+                    if(!ActivateMana(option,pool,payer))return false;
+                }finally{manaPaymentCheck=outerCheck;}
+                if(activation is { RanStatic:false })manaPaymentProofFailures.Add("activation not matched "+Name(option.Card));
+                previousBasicPaymentRevision=activation?.RanStatic==true?g.Rt.StaticSourceRevision:-1;
+                if(previousBasicPaymentRevision<0)hasActivationModifiers=null;
                 C(C(spell,"getPayingManaAbilities","()Ljava/util/List;"),"add","(Ljava/lang/Object;)Z",option.Ability);
                 mana=Items(C(option.Part,"getLastManaProduced","()Ljava/util/Collection;"));
             }

@@ -9,6 +9,8 @@ namespace Planeswalker.ForgeAot
         private sealed class OriginalAbstractList:IList<JValue>
         {
             private readonly JRuntime rt;private readonly JValue owner;
+            internal JRuntime Runtime => rt;
+            internal JValue Owner => owner;
             internal OriginalAbstractList(JRuntime r,JValue o){rt=r;owner=o;}
             private JValue Call(string name,string descriptor,params JValue[] args){var method=rt.Resolve(rt.NonNull(owner).ClassName,name,descriptor);if(method?.Body==null)throw rt.Fault("java/lang/UnsupportedOperationException");return rt.InlineCall(method.Owner,name,descriptor,owner,args);}
             public int Count=>Call("size","()I").Int;public bool IsReadOnly=>false;

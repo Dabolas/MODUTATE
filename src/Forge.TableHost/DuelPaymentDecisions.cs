@@ -21,18 +21,28 @@ public sealed partial class HeadlessMatch
     {
         payTableMana=(due,spell,matrix,quote,effect)=>PayFromTable(due,spell,matrix,quote,effect);
         availableTableMana=ability=>TableManaCapacity(ability,0);
-        quoteOrdinaryLandAbilities=QuoteOrdinaryLandAbilities;
+        quoteSimpleBattlefieldAbilities=QuoteSimpleBattlefieldAbilities;
         quoteOrdinaryManaOffer=QuoteOrdinaryManaOffer;
-        takesCostInput=payer=>Seat(payer)==0&&!checkingActions;
+        canOfferBotLifeCost=BotAllowsLifeActivation;
+        InstallManaQuotePaths();
+        void InvalidateManaQuote(){priorityManaReplacements=null;priorityHasManaModifiers=null;}
+        invalidateManaQuote=()=>{
+            if(!shareRaidManaQuote)InvalidateManaQuote();
+        };
+        invalidateFacePreviewManaQuote=()=>{
+            InvalidateManaQuote();
+            Array.Clear(priorityManaSources,0,priorityManaSources.Length);
+        };
+        takesCostInput=payer=>!checkingActions&&HumanSeat(Seat(payer));
         pickCostCards=(title,legal,count)=>Items(TableAnswer(CardSelection(title,legal,count,count,Cards,CardList)));
         pickCostGroup=(title,labels)=>{
             var options=labels.Select(g.S).ToArray();
             return Array.IndexOf(options,TableTarget(title,options));
         };
-        announcedNumber=(label,min,max)=>checkingActions?min:TableNumber("宣告 "+label,min,max);
-        announcedPayableX=values=>checkingActions||values.Length==1?values[0]:g.Rt.UnboxInt(TableTarget("选择可支付的 X",values.Select(g.Rt.BoxInt).ToArray()));
+        announcedNumber=(label,min,max)=>checkingActions||DirectorControls()?min:TableNumber("宣告 "+label,min,max);
+        announcedPayableX=values=>checkingActions||values.Length==1?values[0]:DirectorControls()?values[^1]:g.Rt.UnboxInt(TableTarget("选择可支付的 X",values.Select(g.Rt.BoxInt).ToArray()));
         chooseReductionPlan=(seat,plans)=>{
-            if(checkingActions||seat!=0||plans.Length==1)return plans[0];
+            if(checkingActions||!HumanSeat(seat)||plans.Length==1)return plans[0];
             string DescribePlan(KeyValuePair<JValue,JValue>[] plan)=>plan.Length==0?"只支付法术力":string.Join("、",plan.Select(p=>Name(p.Key)+" → "+Describe(p.Value)));
             var labels=plans.Select(p=>g.S(DescribePlan(p))).ToArray();
             int index=TableAnswer(Offers("召集或拼造 · 选择支付方式",labels,1,1,"I",v=>JValue.I(Array.IndexOf(labels,v[0])),label:OptionalText)).Int;
@@ -57,11 +67,11 @@ public sealed partial class HeadlessMatch
         object? confirmedCostAbility=null;
         acceptLifePayment=(part,sa,payer)=>{
             int seat=Seat(payer);
-            if(seat==1&&TacticalBot){
+            if(UsesTacticalBot(seat)){
                 int lifeCost=C(part,"getAbilityAmount","(Lforge/game/spellability/SpellAbility;)I",sa).Int;
                 return g.Life(seat)>Math.Max(7,lifeCost+3);
             }
-            if(checkingActions||seat!=0)return tape.Choose("optional life cost",["decline","pay"])!=0;
+            if(checkingActions||!HumanSeat(seat))return tape.Choose("optional life cost",["decline","pay"])!=0;
             if(ReferenceEquals(sa.Reference,confirmedCostAbility))return true;
             int amount=C(part,"getAbilityAmount","(Lforge/game/spellability/SpellAbility;)I",sa).Int;
             var source=C(sa,"getHostCard","()Lforge/game/card/Card;");
@@ -72,6 +82,24 @@ public sealed partial class HeadlessMatch
             return TableAnswer(tapOnEntry?YesNo(Name(source)+" · 进场方式",price+"（尝试竖进）","不支付（横进）"):
                 YesNo(Name(source)+" · "+price+"？",price,"不支付")).Int!=0;
         };
+        string ResolutionPaymentTitle(JValue cost,JValue sa,string fallback)
+        {
+            var part=C(cost,"getCostMana","()Lforge/game/cost/CostPartMana;");
+            if(part.Reference==null||OptionalText(C(part,"toString","()Ljava/lang/String;"))!="{X}"||
+                !string.IsNullOrEmpty(OptionalText(C(sa,"getXColor","()Ljava/lang/String;"))))return fallback;
+            const string textType="Ljava/lang/String;";
+            const string cardType="Lforge/game/card/Card;";
+            var x=C(sa,"getSVar","("+textType+")"+textType,g.S("X"));
+            var expression=C(sa,"getParamOrDefault","("+textType+textType+")"+textType,g.S("XAlternative"),x);
+            if(string.IsNullOrWhiteSpace(OptionalText(expression)))return fallback;
+            if(OptionalText(expression)=="Count$xPaid"){
+                var announced=C(sa,"getXManaCostPaid","()Ljava/lang/Integer;");
+                return announced.Reference==null?fallback:$"支付 {g.Rt.UnboxInt(announced)} 点法术力？";
+            }
+            var host=C(sa,"getHostCard","()"+cardType);
+            int amount=S("forge/game/ability/AbilityUtils","calculateAmount","("+cardType+textType+"Lforge/game/CardTraitBase;)I",host,expression,sa).Int;
+            return $"支付 {amount} 点法术力？";
+        }
         JHostResult Pay(JValue cost,JValue sa,string title){
             if(!CanPayPart(cost,sa,g.Players[0],true))return JHostResult.Complete(JValue.I(0));
             var parts=Items(C(cost,"getCostParts","()Ljava/util/List;"));
@@ -84,10 +112,10 @@ public sealed partial class HeadlessMatch
             }finally{confirmedCostAbility=previous;}
         }
         Human("payCombatCost",a=>Pay(a[1],a[2],OptionalText(a[3])));
-        Human("payCostToPreventEffect",a=>Pay(a[0],a[1],"支付费用以防止效应？"));
-        g.SetDecision("payCostDuringRoll",(ctrl,a)=>ControllerSeat(ctrl)==0&&!checkingActions?Pay(a[0],a[1],"支付掷骰费用？"):JHostResult.Complete(JValue.I(0)));
+        Human("payCostToPreventEffect",a=>Pay(a[0],a[1],ResolutionPaymentTitle(a[0],a[1],"支付费用以防止效应？")));
+        g.SetDecision("payCostDuringRoll",(ctrl,a)=>!checkingActions&&HumanDecision(ctrl)?Pay(a[0],a[1],"支付掷骰费用？"):JHostResult.Complete(JValue.I(0)));
         g.SetDecision("orderBlocker",(ctrl,a)=>{
-            var old=Items(a[2]).ToList();int at=ControllerSeat(ctrl)==0&&!checkingActions?TableNumber("插入阻挡者的位置（0 为最前）",0,old.Count):old.Count;
+            var old=Items(a[2]).ToList();int at=!checkingActions&&HumanDecision(ctrl)?TableNumber("插入阻挡者的位置（0 为最前）",0,old.Count):old.Count;
             old.Insert(at,a[1]);return JHostResult.Complete(Cards(old));
         });
     }

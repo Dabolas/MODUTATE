@@ -2,18 +2,36 @@ using Planeswalker.ForgeAot;
 
 public sealed partial class HeadlessMatch
 {
-    JHostResult ChooseBlockers(JValue combat,JValue[] candidates)
+    JHostResult ChooseBlockers(JValue combat,JValue[] candidates,bool yielding)
     {
+        if(candidates.Length==0)return JHostResult.Complete();
+        var incoming=Items(C(combat,"getAttackers","()Lforge/game/card/CardCollection;"));
+        bool CanAssign(JValue blocker,JValue attacker)=>
+            S(CombatUtil,"canBlock","("+BotCard+BotCard+CombatObject+")Z",attacker,blocker,combat).Int!=0;
+
+        // Forge calls this decision only for a defender. Check for a complete block
+        // before opening the UI, including attackers that require multiple blockers.
+        if(yielding){
+            var defender=g.Players[0];
+            bool CanBlock(JValue attacker)
+            {
+                int needed=MinimumBlockers(attacker,defender);
+                if(needed>candidates.Length)return false;
+                if(needed>1 && (S("forge/game/staticability/StaticAbilityBlockRestrict","blockRestrictNum","("+BotPlayer+")I",defender).Int<needed ||
+                    S(CombatUtil,"canAttackerBeBlockedWithAmount","("+BotCard+"I"+BotPlayer+")Z",attacker,JValue.I(needed),defender).Int==0))return false;
+                foreach(var blocker in candidates)
+                    if(CanAssign(blocker,attacker)&&--needed==0)return true;
+                return false;
+            }
+            if(!incoming.Any(CanBlock))return JHostResult.Complete();
+        }
+
         var blockers=candidates.ToDictionary(c=>C(c,"getId","()I").Int);
-        var attackers=Items(C(combat,"getAttackers","()Lforge/game/card/CardCollection;"))
-            .ToDictionary(c=>C(c,"getId","()I").Int);
+        var attackers=incoming.ToDictionary(c=>C(c,"getId","()I").Int);
         var assigned=new HashSet<(int Blocker,int Attacker)>();
         var available=new HashSet<int>();
         var destinations=new HashSet<int>();
         int selected=0;
-        bool CanAssign(JValue blocker,JValue attacker)=>
-            S("forge/game/combat/CombatUtil","canBlock","(Lforge/game/card/Card;Lforge/game/card/Card;Lforge/game/combat/Combat;)Z",attacker,blocker,combat).Int!=0;
-
         void FindAvailable()
         {
             available.Clear();
@@ -23,6 +41,7 @@ public sealed partial class HeadlessMatch
         }
         FindAvailable();
         if(available.Count==0)return JHostResult.Complete();
+        if(yielding)skippingTurn=-1;
         void Paint(string? error=null)
         {
             View.inputId=++revision;

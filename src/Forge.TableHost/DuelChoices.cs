@@ -32,19 +32,19 @@ public sealed partial class HeadlessMatch
     {
         g.SetDecision("chooseSomeType",(ctrl,a)=>{
             var options=Items(a[2]);
-            if(checkingActions||ControllerSeat(ctrl)!=0)return JHostResult.Complete(Pick("type",options));
+            if(checkingActions||!HumanDecision(ctrl))return JHostResult.Complete(Pick("type",options));
             var source=C(a[1],"getHostCard","()Lforge/game/card/Card;");
             string title=Name(source)+" · "+(OptionalText(a[0])=="Creature"?"选择生物类别":"选择类别");
             return PickOne(options,"Ljava/lang/String;",title,OptionalText,"table-type",a[3].Int!=0);
         });
         chooseOfferedFace=(ctrl,a)=>{
             var faces=Items(a[1]);
-            if(faces.Length==0||checkingActions||ControllerSeat(ctrl)!=0)return JHostResult.Complete(faces.Length==0?default:Pick("choose offered card face",faces));
+            if(faces.Length==0||checkingActions||!HumanDecision(ctrl))return JHostResult.Complete(faces.Length==0?default:Pick("choose offered card face",faces));
             return PickOne(faces,"Lforge/card/ICardFace;",OptionalText(a[2]),Name);
         };
         g.SetDecision("chooseSingleSpellForEffect",(ctrl,a)=>{
             var options=Items(a[0]);
-            if(checkingActions||ControllerSeat(ctrl)!=0||options.Length==0)return JHostResult.Complete(options.Length==0?default:Pick("chooseSingleSpellForEffect",options));
+            if(checkingActions||!HumanDecision(ctrl)||options.Length==0)return JHostResult.Complete(options.Length==0?default:Pick("chooseSingleSpellForEffect",options));
             return PickOne(options,"Lforge/game/spellability/SpellAbility;",OptionalText(a[2]),sa=>{
                 string room=OptionalText(C(sa,"getParam","(Ljava/lang/String;)Ljava/lang/String;",g.S("RoomName")));
                 return room.Length>0?room:OptionalText(C(sa,"toString","()Ljava/lang/String;"));
@@ -52,7 +52,7 @@ public sealed partial class HeadlessMatch
         });
         InstallVisualDecisions();
         g.SetDecision("confirmAction",(ctrl,a)=>{
-            if(checkingActions||ControllerSeat(ctrl)!=0)
+            if(checkingActions||!HumanDecision(ctrl))
                 return JHostResult.Complete(JValue.I(tape.Choose("confirmAction:"+ControllerSeat(ctrl),new[]{"no","yes"})));
             return YesNo(OptionalText(a[2]));
         });
@@ -95,6 +95,7 @@ public sealed partial class HeadlessMatch
         int tempted=C(player,"getNumRingTemptedYou","()I").Int;
         return new CommandView{initiativeImplemented=true,dungeonImplemented=true,initiative=B(player,"hasInitiative"),
             monarch=B(player,"isMonarch"),ringTemptations=tempted,ringLevel=Math.Min(4,tempted),ringBearerId=bearer.Reference==null?-1:C(bearer,"getId","()I").Int,
+            modules=equippedModules[seat],
             dungeon=dungeon.Reference==null?"":Name(dungeon),room=dungeon.Reference==null?"":OptionalText(C(dungeon,"getCurrentRoom","()Ljava/lang/String;"))};
     }
 }

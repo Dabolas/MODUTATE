@@ -12,6 +12,14 @@ public sealed partial class HeadlessMatch
     public static HeadlessMatch CreateSavedPractice(CardDatabase db, byte[] types, byte[] messages, SavedPracticeFixture fixture)
     {
         if (fixture == null) throw new ArgumentNullException(nameof(fixture));
+        if (!Enum.IsDefined(typeof(TableBotStyle), fixture.OpponentStyle))
+            throw new ArgumentException("测试场景含有未知的对手策略。", nameof(fixture));
+        const ElminsterChips all = ElminsterChips.Crown | ElminsterChips.Ring | ElminsterChips.Robe |
+            ElminsterChips.Staff | ElminsterChips.Sword;
+        if (((fixture.PlayerElminsterModules | fixture.OpponentElminsterModules) & ~all) != 0)
+            throw new ArgumentException("测试场景含有未知的伊尔明斯特模组。", nameof(fixture));
+        var human = PracticeDeck(fixture.PlayerCommanders, fixture.PlayerElminsterModules, "你的主将区");
+        var opponent = PracticeDeck(fixture.OpponentCommanders, fixture.OpponentElminsterModules, "对手的主将区");
         var setup = new SavedPracticeFixture {
             Seed = fixture.Seed,
             PlayerHand = CopyCards(fixture.PlayerHand, "你的手牌"),
@@ -22,9 +30,19 @@ public sealed partial class HeadlessMatch
             PlayerBattlefield = CopyBattlefield(fixture.PlayerBattlefield, "你的战场"),
             OpponentBattlefield = CopyBattlefield(fixture.OpponentBattlefield, "对手的战场")
         };
-        return new HeadlessMatch(db, types, messages, Array.Empty<string>(), Array.Empty<string>(), setup.Seed) {
+        return new HeadlessMatch(db, types, ReadDuelLocalization(messages), human, opponent, setup.Seed, null, fixture.OpponentStyle, true) {
             savedPractice = setup
         };
+
+        DuelDeck PracticeDeck(string[]? commanders, ElminsterChips chips, string zone)
+        {
+            if (commanders == null || commanders.Length > 2)
+                throw new ArgumentException($"{zone}最多可设置两张主将。", nameof(fixture));
+            foreach (var name in commanders) CheckName(name, zone);
+            var deck = DuelDeck.FromCommander(Array.Empty<string>(), commanders);
+            deck.ElminsterModules = chips;
+            return deck;
+        }
 
         void CheckName(string? name, string zone)
         {
@@ -78,7 +96,15 @@ public sealed partial class HeadlessMatch
             g.Enum("forge/game/phase/PhaseType", "MAIN1"), player, JValue.I(1));
         C(g.Phase, "setPriority", "(Lforge/game/player/Player;)V", player);
         g.Rt.PutField(g.Phase, PhaseHandler, "givePriorityToPlayer", "Z", JValue.I(1));
+        bool equipped = false;
+        for (int seat = 0; seat < elminsterChips.Length; seat++)
+        {
+            if (elminsterChips[seat] == ElminsterChips.None) continue;
+            InstallElminsterEffects(seat, elminsterChips[seat]);
+            equipped = true;
+        }
         C(g.Action, "checkStateEffects", "(Z)Z", JValue.I(1));
+        if (equipped) FireNewGameTriggers();
         C(g.Game, "copyLastState", "()V");
     }
 

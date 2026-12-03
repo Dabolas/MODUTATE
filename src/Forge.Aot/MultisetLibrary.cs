@@ -21,7 +21,7 @@ namespace Planeswalker.ForgeAot
             {
                 StandardBind(type,"clear","()V",(r,s,a)=>{var m=r.HostPayload<JavaMap>(s);while(m.Entries.Count>0)r.RemoveMapAt(m,m.Entries.Count-1);return Done();});
                 StandardBind(type,"contains","(Ljava/lang/Object;)Z",(r,s,a)=>Done(JValue.I(r.MapIndex(r.HostPayload<JavaMap>(s),a[0])>=0?1:0)));
-                StandardBind(type,"iterator","()Ljava/util/Iterator;",(r,s,a)=>{var m=r.HostPayload<JavaMap>(s);var list=new JavaList{Storage=new ListStorage{Values=new MultisetValues(r,m),ExternalVersion=()=>m.Storage.Version}};return Done(JValue.R(r.HostObject("aot/Iterator",new JavaIterator(list))));});
+                StandardBind(type,"iterator","()Ljava/util/Iterator;",(r,s,a)=>{var m=r.HostPayload<JavaMap>(s);r.ObserveSnapshotCounterIterator(r.NonNull(s),m);var list=new JavaList{Storage=new ListStorage{Values=new MultisetValues(r,m),ExternalVersion=()=>m.Storage.Version}};return Done(JValue.R(r.HostObject("aot/Iterator",new JavaIterator(list))));});
                 StandardBind(type,"count","(Ljava/lang/Object;)I",(r,s,a)=>{var map=r.HostPayload<JavaMap>(s);int at=r.MapIndex(map,a[0]);return Done(JValue.I(at<0?0:map.Entries[at].Value.Int));});
                 StandardBind(type,"setCount","(Ljava/lang/Object;I)I",(r,s,a)=>{if(a[1].Int<0)throw r.Fault("java/lang/IllegalArgumentException");var map=r.HostPayload<JavaMap>(s);int at=r.MapIndex(map,a[0]),old=at<0?0:map.Entries[at].Value.Int;if(a[1].Int==0){if(at>=0)r.RemoveMapAt(map,at);}else r.PutNativeMap(map,a[0],a[1]);return Done(JValue.I(old));});
                 StandardBind(type,"add","(Ljava/lang/Object;I)I",(r,s,a)=>Done(JValue.I(r.MultisetAdd(r.HostPayload<JavaMap>(s),a[0],a[1].Int))));

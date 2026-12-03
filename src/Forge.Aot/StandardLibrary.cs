@@ -12,17 +12,52 @@ namespace Planeswalker.ForgeAot
     {
         public interface IJavaIdentity { string JavaIdentity { get; } }
         private sealed class ListStorage
-        {internal IList<JValue> Values=new List<JValue>();internal int Version;internal Func<int>? ExternalVersion;}
+        {
+            internal IList<JValue> Values;
+            internal ListStorage():this(new List<JValue>()){}
+            internal ListStorage(IList<JValue> values){Values=values;}
+            private int version;
+            internal Action? StaticSourceChanged;
+            internal Action? SbaChanged;
+            internal int Version { get => version; set { if (version == value) return; version = value; StaticSourceChanged?.Invoke(); SbaChanged?.Invoke(); } }
+            internal Func<int>? ExternalVersion;
+            internal StringSetIndex? StringSet;
+        }
+        private sealed class StringSetIndex
+        {
+            internal readonly int Version,Count;
+            internal readonly HashSet<string>? Strings;
+            internal StringSetIndex(int version,int count,HashSet<string>? strings)
+            {Version=version;Count=count;Strings=strings;}
+        }
         private sealed class JavaList
         {
-            internal ListStorage Storage=new ListStorage();
+            internal ListStorage Storage;
+            internal JavaList():this(new ListStorage()){}
+            internal JavaList(ListStorage storage){Storage=storage;}
             internal IList<JValue> Values=>Storage.Values;
             internal int Version {get=>Storage.ExternalVersion?.Invoke()??Storage.Version;set{if(Storage.ExternalVersion==null)Storage.Version=value;}}
             internal bool Immutable,FixedSize,Unique,Sorted;internal JValue Comparator;internal string? EnumClass;
         }
         private sealed class JavaIterator
         {internal readonly JavaList List;internal int At,Last=-1,Version;internal bool Reverse;internal JavaIterator(JavaList list){List=list;Version=list.Version;}}
-        private sealed class MapStorage {internal readonly List<KeyValuePair<JValue,JValue>> Entries=new List<KeyValuePair<JValue,JValue>>();internal int Version;}
+        private sealed class MapStorage
+        {
+            internal readonly List<KeyValuePair<JValue,JValue>> Entries=new List<KeyValuePair<JValue,JValue>>();
+            private int version;
+            internal Action? StaticSourceChanged;
+            internal Action? StaticSourceValueChanged;
+            internal Action? SbaChanged;
+            internal int Version { get => version; set { if (version == value) return; version = value; StaticSourceChanged?.Invoke(); SbaChanged?.Invoke(); } }
+            internal BoxedIntMapIndex? BoxedIntKeys;
+        }
+        private sealed class BoxedIntMapIndex
+        {
+            internal int Version,Count;
+            internal Dictionary<int,int>? Positions;
+            internal BoxedIntMapIndex(int version,int count,Dictionary<int,int>? positions)
+            {Version=version;Count=count;Positions=positions;}
+        }
         private sealed class JavaMap
         {internal MapStorage Storage=new MapStorage();internal List<KeyValuePair<JValue,JValue>> Entries=>Storage.Entries;internal bool Immutable,Sorted,CaseInsensitive,Concurrent,Identity;internal string? EnumClass;internal JavaMap? Inverse;internal JObject? Handle;}
         private sealed class AsciiCaseComparator { }
@@ -45,7 +80,7 @@ namespace Planeswalker.ForgeAot
             public IEnumerator<JValue> GetEnumerator(){foreach(var entry in map.Entries)yield return keys?entry.Key:entry.Value;}
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()=>GetEnumerator();
         }
-        private sealed class JavaTable {internal readonly List<(JValue Row,JValue Column,JValue Value)> Entries=new List<(JValue,JValue,JValue)>();internal bool Sorted;}
+        private sealed class JavaTable {internal readonly List<(JValue Row,JValue Column,JValue Value)> Entries=new List<(JValue,JValue,JValue)>();internal bool Sorted;internal int BornAt;}
         private readonly Dictionary<int,JObject> integerCache=new Dictionary<int,JObject>();
         private void NativeClass(string name,string parent="java/lang/Object",params string[] interfaces)
         {if(!Program.Classes.ContainsKey(name))Program.Add(new JClass(name,parent,interfaces,1));}
@@ -56,6 +91,7 @@ namespace Planeswalker.ForgeAot
         public JValue[] ListItems(JValue value)
         {
             if(NonNull(value).Payload is JavaList list){var result=new JValue[list.Values.Count];list.Values.CopyTo(result,0);return result;}
+            if(TryCopyForgeCollection(value) is { } copied)return copied;
             var iterator=InlineCall("java/lang/Iterable","iterator","()Ljava/util/Iterator;",value,Array.Empty<JValue>());var values=new List<JValue>();
             while(InlineCall("java/util/Iterator","hasNext","()Z",iterator,Array.Empty<JValue>()).Int!=0)
             {if(values.Count>=1000000)throw new PortGap("Collection materialization exceeds development runtime bound");values.Add(InlineCall("java/util/Iterator","next","()Ljava/lang/Object;",iterator,Array.Empty<JValue>()));}
@@ -72,7 +108,12 @@ namespace Planeswalker.ForgeAot
         }
         public (JValue Row,JValue Column,JValue Value)[] TableRows(JValue table)
         {
-            if(NonNull(table).Payload is JavaTable native)return native.Entries.ToArray();
+            var holder = NonNull(table);
+            if (holder.Payload is JavaTable native)
+            {
+                ObserveSnapshotTableStorage(holder,native,false);
+                return native.Entries.ToArray();
+            }
             var cells=InlineCall("com/google/common/collect/Table","cellSet","()Ljava/util/Set;",table,Array.Empty<JValue>());
             return ListItems(cells).Select(cell=>(InlineCall("com/google/common/collect/Table$Cell","getRowKey","()Ljava/lang/Object;",cell,Array.Empty<JValue>()),InlineCall("com/google/common/collect/Table$Cell","getColumnKey","()Ljava/lang/Object;",cell,Array.Empty<JValue>()),InlineCall("com/google/common/collect/Table$Cell","getValue","()Ljava/lang/Object;",cell,Array.Empty<JValue>()))).ToArray();
         }
@@ -80,6 +121,7 @@ namespace Planeswalker.ForgeAot
         {
             if(a.Kind!=JKind.Reference||b.Kind!=JKind.Reference)return a.Kind==b.Kind&&a.Bits==b.Bits;
             if(ReferenceEquals(a.Reference,b.Reference))return true;if(a.Reference==null||b.Reference==null)return false;
+            if(CanReuseCallFrames&&TryFastSnapshotEntityEquality(a.Reference,b.Reference,out bool sameEntity))return sameEntity;
             if(a.Reference.ClassName=="java/lang/String"&&b.Reference.ClassName=="java/lang/String")return Text(a)==Text(b);
             if(a.Reference.Payload is IJavaIdentity ai&&b.Reference.Payload is IJavaIdentity bi)return ai.JavaIdentity==bi.JavaIdentity;
             if(a.Reference.Payload is JavaPair ap&&b.Reference.Payload is JavaPair bp)return NativeEqual(ap.Left,bp.Left)&&NativeEqual(ap.Right,bp.Right);
@@ -93,7 +135,135 @@ namespace Planeswalker.ForgeAot
             if(method!=null&&method.Owner!="java/lang/Object")return InlineCall("java/lang/Object","equals","(Ljava/lang/Object;)Z",a,new[]{b}).Int!=0;
             return false;
         }
-        private int MapIndex(JavaMap map,JValue key){if(map.Concurrent)NonNull(key);if(map.EnumClass!=null&&(key.Reference==null||!IsInstance(key.Reference,map.EnumClass)))return -1;if(map.Sorted){NonNull(key);for(int i=0;i<map.Entries.Count;i++)if(CompareMapKeys(map,map.Entries[i].Key,key)==0)return i;return -1;}for(int i=0;i<map.Entries.Count;i++)if(map.Identity?ReferenceEquals(map.Entries[i].Key.Reference,key.Reference):NativeEqual(map.Entries[i].Key,key))return i;return -1;}
+        private bool NativeContains(JavaList list,JValue value)
+        {
+            // The Java creature-type registry is a large HashSet<String>. Keep its
+            // original storage and iteration order while indexing plain string sets.
+            if(list.Unique&&!list.Sorted&&list.EnumClass==null&&
+               list.Storage.ExternalVersion==null&&list.Values is List<JValue> values&&values.Count>=32&&
+               value.Reference is JObject query&&query.ClassName=="java/lang/String"&&query.Text is string text)
+            {
+                var index=list.Storage.StringSet;
+                if(index==null||index.Version!=list.Version||index.Count!=values.Count)
+                {
+                    HashSet<string>? strings=new HashSet<string>(StringComparer.Ordinal);
+                    foreach(var item in values)
+                    {
+                        if(item.Reference is JObject obj&&obj.ClassName=="java/lang/String"&&obj.Text is string entry)
+                            strings.Add(entry);
+                        else if(item.Kind!=JKind.Reference||item.Reference!=null)
+                        {
+                            strings=null;
+                            break;
+                        }
+                    }
+                    index=new StringSetIndex(list.Version,values.Count,strings);
+                    list.Storage.StringSet=index;
+                }
+                if(index.Strings!=null)return index.Strings.Contains(text);
+            }
+            foreach(var item in list.Values)if(NativeEqual(item,value))return true;
+            return false;
+        }
+        private const string EnumNameField="java/lang/Enum.name:Ljava/lang/String;";
+        private const string EnumOrdinalField="java/lang/Enum.ordinal:I";
+        private sealed class JavaEnumInfo
+        {
+            internal readonly JValue Name;
+            internal readonly int Ordinal;
+            internal JavaEnumInfo(JValue name,int ordinal){Name=name;Ordinal=ordinal;}
+        }
+
+        private static bool TryEnumOrdinal(JObject value,out int ordinal)
+        {
+            if(value.Payload is JavaEnumInfo data){ordinal=data.Ordinal;return true;}
+            bool found=value.Fields.TryGetValue(EnumOrdinalField,out var stored);
+            ordinal=stored.Int;
+            return found;
+        }
+        // EnumMap entries are in natural enum order. A negative result encodes the
+        // insertion point, so both reads and writes can use the same comparison.
+        private static bool TryEnumMapPosition(JavaMap map,JObject key,out int position)
+        {
+            position=-1;
+            int low=0,high=map.Entries.Count-1;
+            if(high==0&&ReferenceEquals(key,map.Entries[0].Key.Reference))
+            {position=0;return true;}
+            if(!TryEnumOrdinal(key,out int ordinal))return false;
+            while(low<=high)
+            {
+                int mid=low+(high-low)/2;
+                var item=map.Entries[mid].Key.Reference;
+                if(ReferenceEquals(key,item)){position=mid;return true;}
+                if(item==null||!TryEnumOrdinal(item,out int current))return false;
+                if(current==ordinal){position=mid;return true;}
+                if(current<ordinal)low=mid+1;
+                else high=mid-1;
+            }
+            position=~low;
+            return true;
+        }
+        private int MapIndex(JavaMap map,JValue key)
+        {
+            if(map.Concurrent)NonNull(key);
+            if(map.EnumClass!=null)
+            {
+                if(map.Entries.Count==0||key.Reference==null||!IsInstance(key.Reference,map.EnumClass))return -1;
+                if(TryEnumMapPosition(map,key.Reference,out int position))return position<0?-1:position;
+            }
+            if(map.Sorted)
+            {
+                NonNull(key);
+                for(int i=0;i<map.Entries.Count;i++)if(CompareMapKeys(map,map.Entries[i].Key,key)==0)return i;
+                return -1;
+            }
+            if(!map.Identity&&!map.Concurrent&&map.Inverse==null&&map.Entries.Count>=32&&TryBoxedInt(key,out int number))
+            {
+                var index=map.Storage.BoxedIntKeys;
+                if(index==null||index.Version!=map.Storage.Version||index.Count!=map.Entries.Count)
+                {
+                    Dictionary<int,int>? positions=new Dictionary<int,int>(map.Entries.Count);
+                    for(int i=0;i<map.Entries.Count;i++)
+                    {
+                        if(TryBoxedInt(map.Entries[i].Key,out int candidate))positions.TryAdd(candidate,i);
+                        else if(map.Entries[i].Key.Kind!=JKind.Reference||map.Entries[i].Key.Reference!=null)
+                        {
+                            positions=null;
+                            break;
+                        }
+                    }
+                    index=new BoxedIntMapIndex(map.Storage.Version,map.Entries.Count,positions);
+                    map.Storage.BoxedIntKeys=index;
+                }
+                if(index.Positions!=null)return index.Positions.TryGetValue(number,out int found)?found:-1;
+            }
+            for(int i=0;i<map.Entries.Count;i++)if(map.Identity?ReferenceEquals(map.Entries[i].Key.Reference,key.Reference):NativeEqual(map.Entries[i].Key,key))return i;
+            return -1;
+        }
+        private static bool TryBoxedInt(JValue value,out int number)
+        {
+            if(value.Reference is JObject key&&key.ClassName=="java/lang/Integer"&&key.Boxed is JValue boxed&&boxed.Kind==JKind.Int)
+            {number=boxed.Int;return true;}
+            number=0;return false;
+        }
+        private static void AppendMapEntry(JavaMap map,KeyValuePair<JValue,JValue> entry)
+        {
+            var storage=map.Storage;
+            var index=storage.BoxedIntKeys;
+            int position=storage.Entries.Count;
+            if(index!=null&&index.Version==storage.Version&&index.Count==position)
+            {
+                if(index.Positions!=null)
+                {
+                    if(TryBoxedInt(entry.Key,out int number))index.Positions.TryAdd(number,position);
+                    else if(entry.Key.Kind!=JKind.Reference||entry.Key.Reference!=null)index.Positions=null;
+                }
+                index.Version++;
+                index.Count++;
+            }
+            storage.Entries.Add(entry);
+            storage.Version++;
+        }
         private void Mutable(JavaList list,bool structural=true){if(list.Immutable||structural&&list.FixedSize)throw Fault("java/lang/UnsupportedOperationException");}
         private void CheckIterator(JavaIterator it){if(it.Version!=it.List.Version)throw Fault("java/util/ConcurrentModificationException");}
         private static JHostResult Done(JValue value=default)=>JHostResult.Complete(value);
@@ -136,10 +306,10 @@ namespace Planeswalker.ForgeAot
             StandardBind("com/google/common/collect/HashBiMap","inverse","()Lcom/google/common/collect/BiMap;",(r,s,a)=>Done(JValue.R((r.HostPayload<JavaMap>(s).Inverse??throw new PortGap("Not a bidirectional map")).Handle)));
             foreach(string type in new[]{"com/google/common/collect/ForwardingTable","com/google/common/collect/Table","com/google/common/collect/HashBasedTable"})NativeClass(type);
             StandardBind("com/google/common/collect/ForwardingTable","<init>","()V",(r,s,a)=>Done());
-            StandardBind("com/google/common/collect/HashBasedTable","create","()Lcom/google/common/collect/HashBasedTable;",(r,s,a)=>Done(JValue.R(r.HostObject("com/google/common/collect/HashBasedTable",new JavaTable()))));
-            StandardBind("com/google/common/collect/HashBasedTable","create","(Lcom/google/common/collect/Table;)Lcom/google/common/collect/HashBasedTable;",(r,s,a)=>{var copy=new JavaTable();copy.Entries.AddRange(r.TableRows(a[0]));return Done(JValue.R(r.HostObject("com/google/common/collect/HashBasedTable",copy)));});
-            NativeClass("com/google/common/collect/TreeBasedTable");StandardBind("com/google/common/collect/TreeBasedTable","create","()Lcom/google/common/collect/TreeBasedTable;",(r,s,a)=>Done(JValue.R(r.HostObject("com/google/common/collect/TreeBasedTable",new JavaTable{Sorted=true}))));
-            StandardBind("com/google/common/collect/TreeBasedTable","create","(Lcom/google/common/collect/TreeBasedTable;)Lcom/google/common/collect/TreeBasedTable;",(r,s,a)=>{var original=r.HostPayload<JavaTable>(a[0]);if(!original.Sorted)throw new PortGap("TreeBasedTable requires ordered source");var copy=new JavaTable{Sorted=true};copy.Entries.AddRange(original.Entries);return Done(JValue.R(r.HostObject("com/google/common/collect/TreeBasedTable",copy)));});
+            StandardBind("com/google/common/collect/HashBasedTable","create","()Lcom/google/common/collect/HashBasedTable;",(r,s,a)=>Done(r.NewNativeTable("com/google/common/collect/HashBasedTable",new JavaTable())));
+            StandardBind("com/google/common/collect/HashBasedTable","create","(Lcom/google/common/collect/Table;)Lcom/google/common/collect/HashBasedTable;",(r,s,a)=>{var copy=new JavaTable();copy.Entries.AddRange(r.TableRows(a[0]));return Done(r.NewNativeTable("com/google/common/collect/HashBasedTable",copy));});
+            NativeClass("com/google/common/collect/TreeBasedTable");StandardBind("com/google/common/collect/TreeBasedTable","create","()Lcom/google/common/collect/TreeBasedTable;",(r,s,a)=>Done(r.NewNativeTable("com/google/common/collect/TreeBasedTable",new JavaTable{Sorted=true})));
+            StandardBind("com/google/common/collect/TreeBasedTable","create","(Lcom/google/common/collect/TreeBasedTable;)Lcom/google/common/collect/TreeBasedTable;",(r,s,a)=>{var original=r.HostPayload<JavaTable>(a[0]);if(!original.Sorted)throw new PortGap("TreeBasedTable requires ordered source");var copy=new JavaTable{Sorted=true};copy.Entries.AddRange(original.Entries);return Done(r.NewNativeTable("com/google/common/collect/TreeBasedTable",copy));});
             StandardBind("com/google/common/collect/TreeBasedTable","row","(Ljava/lang/Object;)Ljava/util/SortedMap;",(r,s,a)=>{
                 r.NonNull(a[0]);
                 return Done(r.TableAxisMap(r.HostPayload<JavaTable>(s),a[0],true));
@@ -160,15 +330,26 @@ namespace Planeswalker.ForgeAot
                 StandardBind(owner,"putAll","(Lcom/google/common/collect/Table;)V",(r,s,a)=>{foreach(var cell in r.TableRows(a[0]))r.InlineCall(capturedOwner,"put","(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",s,new[]{cell.Row,cell.Column,cell.Value});return Done();});
                 StandardBind(owner,"contains","(Ljava/lang/Object;Ljava/lang/Object;)Z",(r,s,a)=>{var table=r.TablePayload(s,capturedOwner);return Done(JValue.I(r.TableIndex(table,a[0],a[1])>=0?1:0));});
                 StandardBind(owner,"get","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{var table=r.TablePayload(s,capturedOwner);int at=r.TableIndex(table,a[0],a[1]);return Done(at<0?JValue.R(null):table.Entries[at].Value);});
-                StandardBind(owner,"remove","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{var table=r.TablePayload(s,capturedOwner);int at=r.TableIndex(table,a[0],a[1]);if(at<0)return Done(default);var value=table.Entries[at].Value;table.Entries.RemoveAt(at);return Done(value);});
-                StandardBind(owner,"put","(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{foreach(var v in a)r.NonNull(v);var table=r.TablePayload(s,capturedOwner);if(table.Sorted){r.CompareNative(a[0],a[0]);r.CompareNative(a[1],a[1]);}int at=r.TableIndex(table,a[0],a[1]);JValue old=at<0?JValue.R(null):table.Entries[at].Value;var item=(a[0],a[1],a[2]);if(at<0)table.Entries.Add(item);else table.Entries[at]=item;if(table.Sorted)table.Entries.Sort((x,y)=>{int row=r.CompareNative(x.Row,y.Row);return row!=0?row:r.CompareNative(x.Column,y.Column);});return Done(old);});
+                StandardBind(owner,"remove","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{var table=r.TablePayload(s,capturedOwner,true);int at=r.TableIndex(table,a[0],a[1]);if(at<0)return Done(default);var value=table.Entries[at].Value;table.Entries.RemoveAt(at);return Done(value);});
+                StandardBind(owner,"put","(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{foreach(var v in a)r.NonNull(v);var table=r.TablePayload(s,capturedOwner,true);if(table.Sorted){r.CompareNative(a[0],a[0]);r.CompareNative(a[1],a[1]);}int at=r.TableIndex(table,a[0],a[1]);JValue old=at<0?JValue.R(null):table.Entries[at].Value;var item=(a[0],a[1],a[2]);if(at<0)table.Entries.Add(item);else table.Entries[at]=item;if(table.Sorted)table.Entries.Sort((x,y)=>{int row=r.CompareNative(x.Row,y.Row);return row!=0?row:r.CompareNative(x.Column,y.Column);});return Done(old);});
                 StandardBind(owner,"isEmpty","()Z",(r,s,a)=>Done(JValue.I(r.TablePayload(s,capturedOwner).Entries.Count==0?1:0)));
-                StandardBind(owner,"clear","()V",(r,s,a)=>{r.TablePayload(s,capturedOwner).Entries.Clear();return Done();});
+                StandardBind(owner,"clear","()V",(r,s,a)=>{r.TablePayload(s,capturedOwner,true).Entries.Clear();return Done();});
             }
-            StandardBind("java/lang/Enum","<init>","(Ljava/lang/String;I)V",(r,s,a)=>{var o=r.NonNull(s);o.Fields["java/lang/Enum.name:Ljava/lang/String;"]=a[0];o.Fields["java/lang/Enum.ordinal:I"]=a[1];return Done();});
-            StandardBind("java/lang/Enum","name","()Ljava/lang/String;",(r,s,a)=>Done(r.NonNull(s).Fields["java/lang/Enum.name:Ljava/lang/String;"]));
-            StandardBind("java/lang/Enum","ordinal","()I",(r,s,a)=>Done(r.NonNull(s).Fields["java/lang/Enum.ordinal:I"]));
-            StandardBind("java/lang/Enum","toString","()Ljava/lang/String;",(r,s,a)=>Done(r.NonNull(s).Fields["java/lang/Enum.name:Ljava/lang/String;"]));
+            StandardBind("java/lang/Enum","<init>","(Ljava/lang/String;I)V",(r,s,a)=>{
+                var value=r.NonNull(s);
+                value.Fields[EnumNameField]=a[0];
+                value.Fields[EnumOrdinalField]=a[1];
+                value.Payload=new JavaEnumInfo(a[0],a[1].Int);
+                return Done();
+            });
+            foreach(string method in new[]{"name","toString"})StandardBind("java/lang/Enum",method,"()Ljava/lang/String;",(r,s,a)=>{
+                var value=r.NonNull(s);
+                return Done(value.Payload is JavaEnumInfo data?data.Name:value.Fields[EnumNameField]);
+            });
+            StandardBind("java/lang/Enum","ordinal","()I",(r,s,a)=>{
+                var value=r.NonNull(s);
+                return Done(value.Payload is JavaEnumInfo data?JValue.I(data.Ordinal):value.Fields[EnumOrdinalField]);
+            });
             StandardBind("java/lang/Enum","valueOf","(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",(r,s,a)=>
             {string type=r.EnumType(a[0]),name=r.Text(a[1]);return r.AfterClassInit(type,t=>{foreach(var item in t.EnumValues(type))if(t.StringValue(t.NonNull(item).Fields["java/lang/Enum.name:Ljava/lang/String;"])==name)return item;throw t.Fault("java/lang/IllegalArgumentException","No enum constant "+type+"."+name);});});
             StandardBind("java/lang/Integer","valueOf","(I)Ljava/lang/Integer;",(r,s,a)=>Done(r.BoxInt(a[0].Int)));
@@ -183,7 +364,7 @@ namespace Planeswalker.ForgeAot
                 if(source is JArray array){var copy=r.NewArray(array.Component,array.Items.Length);Array.Copy(array.Items,copy.Items,array.Items.Length);return Done(JValue.R(copy));}
                 if(!r.IsInstance(source,"java/lang/Cloneable"))throw r.Fault("java/lang/CloneNotSupportedException");
                 if(source.HostStorage||source.Payload!=null)throw new PortGap("Native payload clone requires its storage-specific adapter: "+source.ClassName);
-                var cloned=r.Allocate(source.ClassName);foreach(var field in source.Fields)cloned.Fields[field.Key]=field.Value;
+                var cloned=r.CloneInstanceObject(source);
                 return Done(JValue.R(cloned));
             });
             StandardBind("java/lang/String","indexOf","(I)I",(r,s,a)=>{int cp=a[0].Int;return Done(JValue.I(cp<0||cp>0x10ffff?-1:cp<=0xffff?r.Text(s).IndexOf((char)cp):r.Text(s).IndexOf(char.ConvertFromUtf32(cp),StringComparison.Ordinal)));});
@@ -228,11 +409,11 @@ namespace Planeswalker.ForgeAot
                 StandardBind(owner,"get","(I)Ljava/lang/Object;",(r,s,a)=>{var l=r.HostPayload<JavaList>(s);int at=a[0].Int;r.ListBounds(l,at);return Done(l.Values[at]);});
                 StandardBind(owner,"<init>","(Ljava/util/Collection;)V",(r,s,a)=>{var list=new JavaList();foreach(var value in r.ListItems(a[0]))list.Values.Add(value);r.NonNull(s).Payload=list;r.NonNull(s).HostStorage=true;return Done();});
                 StandardBind(owner,"add","(ILjava/lang/Object;)V",(r,s,a)=>{var list=r.HostPayload<JavaList>(s);r.Mutable(list);int at=a[0].Int;if(at<0||at>list.Values.Count)throw r.Fault("java/lang/IndexOutOfBoundsException");list.Values.Insert(at,a[1]);list.Version++;return Done();});
-                StandardBind(owner,"set","(ILjava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{var l=r.HostPayload<JavaList>(s);r.Mutable(l,false);int at=a[0].Int;r.ListBounds(l,at);var old=l.Values[at];l.Values[at]=a[1];return Done(old);});
+                StandardBind(owner,"set","(ILjava/lang/Object;)Ljava/lang/Object;",(r,s,a)=>{var l=r.HostPayload<JavaList>(s);r.Mutable(l,false);int at=a[0].Int;r.ListBounds(l,at);var old=l.Values[at];l.Values[at]=a[1];l.Storage.StringSet=null;return Done(old);});
                 StandardBind(owner,"add","(Ljava/lang/Object;)Z",(r,s,a)=>Done(JValue.I(r.AddNative(r.HostPayload<JavaList>(s),a[0])?1:0)));
                 StandardBind(owner,"addAll","(Ljava/util/Collection;)Z",(r,s,a)=>{var list=r.HostPayload<JavaList>(s);r.Mutable(list,false);bool changed=false;foreach(var value in r.ListItems(a[0]))changed|=r.AddNative(list,value);return Done(JValue.I(changed?1:0));});
                 StandardBind(owner,"addAll","(ILjava/util/Collection;)Z",(r,s,a)=>{var list=r.HostPayload<JavaList>(s);r.Mutable(list,false);int at=a[0].Int;if(at<0||at>list.Values.Count)throw r.Fault("java/lang/IndexOutOfBoundsException");if(list.Unique)throw new PortGap("Indexed insertion into a non-list collection is invalid");var values=r.ListItems(a[1]);if(values.Length==0)return Done(JValue.I(0));r.Mutable(list);foreach(var value in values)list.Values.Insert(at++,value);list.Version++;return Done(JValue.I(1));});
-                StandardBind(owner,"contains","(Ljava/lang/Object;)Z",(r,s,a)=>{foreach(var v in r.HostPayload<JavaList>(s).Values)if(r.NativeEqual(v,a[0]))return Done(JValue.I(1));return Done(JValue.I(0));});
+                StandardBind(owner,"contains","(Ljava/lang/Object;)Z",(r,s,a)=>Done(JValue.I(r.NativeContains(r.HostPayload<JavaList>(s),a[0])?1:0)));
                 StandardBind(owner,"clear","()V",(r,s,a)=>{var l=r.HostPayload<JavaList>(s);r.Mutable(l);l.Values.Clear();l.Version++;return Done();});
                 StandardBind(owner,"iterator","()Ljava/util/Iterator;",(r,s,a)=>Done(JValue.R(r.HostObject("aot/Iterator",new JavaIterator(r.HostPayload<JavaList>(s))))));
                 StandardBind(owner,"toArray","()[Ljava/lang/Object;",(r,s,a)=>{var l=r.HostPayload<JavaList>(s);var arr=r.NewArray("Ljava/lang/Object;",l.Values.Count);l.Values.CopyTo(arr.Items,0);return Done(JValue.R(arr));});
@@ -246,7 +427,13 @@ namespace Planeswalker.ForgeAot
             {
                 StandardBind(owner,"newArrayList","()Ljava/util/ArrayList;",(r,s,a)=>Done(r.ListOf(Array.Empty<JValue>())));
                 StandardBind(owner,"newArrayList","([Ljava/lang/Object;)Ljava/util/ArrayList;",(r,s,a)=>Done(r.ListOf(r.ArrayObject(a[0]).Items)));
-                StandardBind(owner,"newArrayListWithCapacity","(I)Ljava/util/ArrayList;",(r,s,a)=>{if(a[0].Int<0)throw r.Fault("java/lang/IllegalArgumentException");return Done(r.ListOf(Array.Empty<JValue>()));});
+                StandardBind(owner,"newArrayListWithCapacity","(I)Ljava/util/ArrayList;",(r,s,a)=>
+                {
+                    int capacity=a[0].Int;
+                    if(capacity<0)throw r.Fault("java/lang/IllegalArgumentException");
+                    var list=new JavaList{Storage=new ListStorage{Values=new List<JValue>(capacity)}};
+                    return Done(JValue.R(r.HostObject("java/util/ArrayList",list)));
+                });
             }
             StandardBind("java/util/Collections","emptyList","()Ljava/util/List;",(r,s,a)=>Done(r.ListOf(Array.Empty<JValue>(),immutable:true)));
             StandardBind("java/util/List","copyOf","(Ljava/util/Collection;)Ljava/util/List;",(r,s,a)=>r.CollectIterable(a[0],(t,values)=>{foreach(var v in values)t.NonNull(v);return t.ListOf(values,immutable:true);}));
@@ -368,8 +555,31 @@ namespace Planeswalker.ForgeAot
         {var entry=map.Entries[index];if(map.Inverse!=null){int inverse=MapIndex(map.Inverse,entry.Value);if(inverse>=0){map.Inverse.Entries.RemoveAt(inverse);map.Inverse.Storage.Version++;}}map.Entries.RemoveAt(index);map.Storage.Version++;}
         private JValue PutNativeMap(JavaMap map,JValue key,JValue value)
         {
-            if(map.Immutable)throw Fault("java/lang/UnsupportedOperationException");if(map.Concurrent){NonNull(key);NonNull(value);}int at=MapIndex(map,key);var old=at<0?JValue.R(null):map.Entries[at].Value;
-            if(map.EnumClass!=null&&!IsInstance(NonNull(key),map.EnumClass))throw Fault("java/lang/ClassCastException");
+            if(map.Immutable)throw Fault("java/lang/UnsupportedOperationException");if(map.Concurrent){NonNull(key);NonNull(value);}
+            if(map.EnumClass!=null)
+            {
+                var enumKey=NonNull(key);
+                if(!IsInstance(enumKey,map.EnumClass))throw Fault("java/lang/ClassCastException");
+                if(TryEnumMapPosition(map,enumKey,out int position))
+                {
+                    var entry=new KeyValuePair<JValue,JValue>(key,value);
+                    if(position>=0)
+                    {
+                        var previous=map.Entries[position].Value;
+                        map.Entries[position]=entry;
+                        if (previous.Kind!=value.Kind || previous.Bits!=value.Bits || !ReferenceEquals(previous.Reference,value.Reference))
+                        {
+                            map.Storage.SbaChanged?.Invoke();
+                            map.Storage.StaticSourceValueChanged?.Invoke();
+                        }
+                        return previous;
+                    }
+                    map.Entries.Insert(~position,entry);
+                    map.Storage.Version++;
+                    return JValue.R(null);
+                }
+            }
+            int at=MapIndex(map,key);var old=at<0?JValue.R(null):map.Entries[at].Value;
             if(map.Sorted){NonNull(key);CompareMapKeys(map,key,key);foreach(var entry in map.Entries)CompareMapKeys(map,entry.Key,key);}
             if(map.Inverse!=null)
             {
@@ -377,7 +587,16 @@ namespace Planeswalker.ForgeAot
                 if(at>=0){int oldInverse=MapIndex(map.Inverse,old);if(oldInverse>=0)map.Inverse.Entries.RemoveAt(oldInverse);}
                 map.Inverse.Entries.Add(new KeyValuePair<JValue,JValue>(value,key));map.Inverse.Storage.Version++;
             }
-            var item=new KeyValuePair<JValue,JValue>(key,value);if(at<0){map.Entries.Add(item);map.Storage.Version++;}else map.Entries[at]=item;
+            var item=new KeyValuePair<JValue,JValue>(key,value);
+            if(at<0)AppendMapEntry(map,item);
+            else{
+                map.Entries[at]=item;
+                if (old.Kind!=value.Kind || old.Bits!=value.Bits || !ReferenceEquals(old.Reference,value.Reference))
+                {
+                    map.Storage.SbaChanged?.Invoke();
+                    map.Storage.StaticSourceValueChanged?.Invoke();
+                }
+            }
             if(map.Sorted)map.Entries.Sort((x,y)=>CompareMapKeys(map,x.Key,y.Key));return old;
         }
         private int CompareMapKeys(JavaMap map,JValue a,JValue b)
@@ -396,11 +615,22 @@ namespace Planeswalker.ForgeAot
         private static bool AsciiEqualsIgnoreCase(string left,string right)
         {if(left.Length!=right.Length)return false;AssertAscii(left);AssertAscii(right);return string.Equals(left,right,StringComparison.OrdinalIgnoreCase);}
         private void ListBounds(JavaList list,int at){if(at<0||at>=list.Values.Count)throw Fault("java/lang/IndexOutOfBoundsException");}
-        private JavaTable TablePayload(JValue receiver,string owner)
+        private JValue NewNativeTable(string type,JavaTable table)
         {
-            if(NonNull(receiver).Payload is JavaTable direct)return direct;
+            var holder = HostObject(type,table);
+            table.BornAt = holder.Identity;
+            return JValue.R(holder);
+        }
+        private JavaTable TablePayload(JValue receiver,string owner,bool mutation=false)
+        {
+            var holder = NonNull(receiver);
+            if (holder.Payload is JavaTable direct)
+            {
+                ObserveSnapshotTableStorage(holder,direct,mutation);
+                return direct;
+            }
             if(owner!="com/google/common/collect/ForwardingTable")throw new PortGap("Table storage adapter missing");
-            return TablePayload(InlineCall(owner,"delegate","()Lcom/google/common/collect/Table;",receiver,Array.Empty<JValue>()),owner);
+            return TablePayload(InlineCall(owner,"delegate","()Lcom/google/common/collect/Table;",receiver,Array.Empty<JValue>()),owner,mutation);
         }
         private int TableIndex(JavaTable table,JValue row,JValue column){for(int i=0;i<table.Entries.Count;i++)if(NativeEqual(table.Entries[i].Row,row)&&NativeEqual(table.Entries[i].Column,column))return i;return -1;}
         private string Substring(JValue value,int from,int to){string text=Text(value);if(from<0||to<from||to>text.Length)throw Fault("java/lang/StringIndexOutOfBoundsException");return text.Substring(from,to-from);}

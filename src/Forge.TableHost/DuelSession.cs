@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Threading;
-using Newtonsoft.Json;
 using Planeswalker.Core;
 
 namespace Planeswalker.TableHost;
@@ -24,10 +23,10 @@ public sealed class DuelSession : IDisposable
     int loadingPercent=4;
     bool submitted,rewind;
     HeadlessMatch match=null!;
+    IEnumerator<int>? inputPreparation;
     int cursor;
     ulong? destination;
     public Exception? Error {get;private set;}
-    public string? FailureContext {get;private set;}
     public MatchView View {get{lock(gate)return view;}}
     public int LoadingPercent=>Volatile.Read(ref loadingPercent);
     public void ReportLoading(int percent)=>Volatile.Write(ref loadingPercent,percent);
@@ -44,7 +43,7 @@ public sealed class DuelSession : IDisposable
     public bool Send(long revision,string command,int[] ids,string[]? stops=null)
     {
         lock(gate){
-            if(submitted||revision!=view.inputId||cancel.IsCancellationRequested||!view.inputReady&&!(command=="undo"&&view.canUndo))return false;
+            if(submitted||view.directorTurn||revision!=view.inputId||cancel.IsCancellationRequested||!view.inputReady&&!(command=="undo"&&view.canUndo))return false;
             submitted=true;queue.Add(new Input(revision,command,ids.ToArray(),stops?.ToArray()));return true;
         }
     }
@@ -81,9 +80,17 @@ public sealed class DuelSession : IDisposable
             Add(value?.Length??-1);
             if(value!=null)foreach(char c in value)Add(c);
         }
-        Add(v.turn);Text(v.phase);Add(v.activePlayerId);Text(v.prompt);Text(v.okLabel);
+        Add(v.turn);Text(v.phase);Add(v.activePlayerId);Text(v.prompt);Text(v.okLabel);Add(v.stackContinuation?1:0);
         Add(v.pendingAttackerId);Add(v.selectedBlockerId);Add(v.players.Length);
+        if(v.playerAnte.Length+v.guestAnte.Length>0){
+            Add(v.playerInitialAnteIndex);
+            Add(v.playerAnte.Length);
+            foreach(var card in v.playerAnte)Text(card);
+            Add(v.guestAnte.Length);
+            foreach(var card in v.guestAnte)Text(card);
+        }
         foreach(var player in v.players){
+            foreach(var module in player.command.modules){Text(module.artKey);Add(module.enabled?1:0);}
             Add(player.life);Add(player.libraryCount);Add(player.cards.Length);
             foreach(var card in player.cards){
                 Add(card.id);Text(card.name);Text(card.zone);Add(card.tapped?1:0);Add(card.chosen?1:0);
@@ -112,26 +119,31 @@ public sealed class DuelSession : IDisposable
                 rewind=false;cursor=0;token.ThrowIfCancellationRequested();
                 ReportLoading(34);
                 match=create();match.SetStops(initialStops);match.PromptSnapshotsOnly=true;
+                inputPreparation?.Dispose();
+                inputPreparation=match.TakeInputPreparation();
                 match.StreamPresentation(PublishMotion,PublishProgress,()=>!rewind&&cursor>=history.Count);
                 match.OnOpeningProgress=ReportLoading;
                 match.WaitForInlineInput=()=>Decide(token);
                 try{
                     while(!rewind){
                         token.ThrowIfCancellationRequested();
-                        if(match.Waiting||match.Finished)Decide(token);else match.Tick();
+                        if(match.Waiting||match.Finished)Decide(token);
+                        else{
+                            match.Tick();
+                            // Interleave with the first raid's deck loading. A real
+                            // prompt is published immediately even if work remains.
+                            if(inputPreparation!=null&&!match.Waiting&&match.View.status=="starting")
+                                AdvanceInputPreparation(token);
+                        }
                     }
                 }catch(Exception) when(rewind){}
             }while(rewind);
         }catch(Exception) when(token.IsCancellationRequested){}
         catch(Exception ex){
             Error=ex;
-            FailureContext=JsonConvert.SerializeObject(new{
-                replayCursor=cursor,
-                lastState=match?.View,
-                decisions=history.Select(record=>new{record.Input,record.Completed})
-            });
             Publish(new MatchView{status="error",error=ex.Message});
         }
+        finally{inputPreparation?.Dispose();inputPreparation=null;}
     }
     void Decide(CancellationToken token)
     {
@@ -148,7 +160,7 @@ public sealed class DuelSession : IDisposable
             destination=null;
             if(LoadingPercent<100)ReportLoading(100);
             Publish(v);
-            input=queue.Take(token);
+            input=TakePlayerInput(token);
             if(input.Command=="undo"){
                 int at=history.FindLastIndex(h=>h.Input.Command!="stops");
                 if(at<0)return;
@@ -169,6 +181,28 @@ public sealed class DuelSession : IDisposable
         }else if(completed||match.View.inputId!=before){
             history.Add(new Decision(signature,input,completed));cursor++;
         }
+    }
+    Input TakePlayerInput(CancellationToken token)
+    {
+        // Give an immediate response (including a queued double-click) the first
+        // turn. TryTake wakes as soon as the UI sends it.
+        if(inputPreparation!=null&&queue.TryTake(out var immediate,25,token))return immediate;
+        while(inputPreparation!=null&&!match.Finished){
+            token.ThrowIfCancellationRequested();
+            if(queue.TryTake(out var input))return input;
+            AdvanceInputPreparation(token);
+        }
+        return queue.Take(token);
+    }
+    void AdvanceInputPreparation(CancellationToken token)
+    {
+        try{
+            if(inputPreparation!.MoveNext())return;
+        }catch(Exception ex) when (ex is not OutOfMemoryException && !token.IsCancellationRequested){
+            // Optional preparation cannot prevent a real game from accepting input.
+        }
+        inputPreparation!.Dispose();
+        inputPreparation=null;
     }
     public void Dispose()=>cancel.Cancel();
 }

@@ -17,12 +17,12 @@ public sealed partial class HeadlessMatch
         InstallPaymentDecisions();
         InstallDamageDecisions();
         Human("notifyOfValue",a=>{lastNotice=OptionalText(a[2]);return JHostResult.Complete();});
-        orderedTriggers=(controller,items)=>checkingActions||ControllerSeat(controller)!=0?tape.Shuffle("trigger order",items,Label).ToArray():
+        orderedTriggers=(controller,items)=>checkingActions||!HumanDecision(controller)?tape.Shuffle("trigger order",items,Label).ToArray():
             items.Length<2?items:Items(TableAnswer(Offers("排列同时触发的异能",items,items.Length,items.Length,JavaList,AsList,"order")));
         void Register(string name,Func<JValue[],JHostResult> human,Func<JValue[],JValue> fallback)
         {
             var previous=g.Decision(name);
-            g.SetDecision(name,(controller,args)=>!checkingActions&&ControllerSeat(controller)==0?human(args):
+            g.SetDecision(name,(controller,args)=>!checkingActions&&HumanDecision(controller)?human(args):
                 previous!=null?previous(controller,args):JHostResult.Complete(fallback(args)));
         }
         string Result(string method){
@@ -81,7 +81,7 @@ public sealed partial class HeadlessMatch
             NameFilteredFace(a,false));
         const string faceSignature="(Lforge/game/spellability/SpellAbility;Ljava/lang/String;Ljava/util/function/Predicate;Ljava/lang/String;)Lforge/card/ICardFace;";
         g.Rt.Bind("l3/ConsoleController","chooseSingleCardFace",faceSignature,(r,controller,a)=>
-            !checkingActions&&ControllerSeat(controller)==0?NameFilteredFace(a,true):JHostResult.Complete(FindFace(a,true,OptionalText(a[3]))));
+            !checkingActions&&HumanDecision(controller)?NameFilteredFace(a,true):JHostResult.Complete(FindFace(a,true,OptionalText(a[3]))));
     }
 
     JValue FindFace(JValue[] args,bool returnFace,string query)

@@ -5,6 +5,8 @@ using Planeswalker.ForgeConsole;
 
 public sealed partial class HeadlessMatch
 {
+    private Func<JValue,JValue,JValue[],int,JValue[]?>? chooseSacrificeCost;
+
     private JValue DrawCostDecision(JValue cost,JValue ability,JValue payer,bool effect)
     {
         var players=C(cost,"getPotentialPlayers","(Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Lforge/game/player/PlayerCollection;",payer,ability);
@@ -67,6 +69,7 @@ public sealed partial class HeadlessMatch
                 }
                 selected=paid.ToArray();
             }else if((type=="Hand"||count==0)&&HasCostInput(player))selected=available.Take(count).ToArray();
+            else if(sacrifice&&chooseSacrificeCost?.Invoke(player,sa,available,count) is {} chosen)selected=chosen;
             else selected=SelectForCost(sacrifice?"sacrifice cost":"discard cost",sacrifice?"选择要牺牲的永久物":"选择要弃掉的牌",player,available,count);
         }
         return S("forge/game/cost/PaymentDecision","card","(Ljava/lang/Iterable;)Lforge/game/cost/PaymentDecision;",Cards(selected));
@@ -112,7 +115,8 @@ public sealed partial class HeadlessMatch
             announced=true;return true;
         }
         if(max==int.MaxValue)throw new HostDecisionGap("Non-mana X has no finite resource bound: "+Label(sa));
-        C(sa,"setXManaCostPaid","(Ljava/lang/Integer;)V",g.Rt.BoxInt(min+tape.Choose("non-mana X "+Label(sa),Enumerable.Range(min,checked(max-min+1)).Select(n=>n.ToString()))));
+        int selected=botResourceX?.Invoke(sa,seat,min,max)??(min+tape.Choose("non-mana X "+Label(sa),Enumerable.Range(min,checked(max-min+1)).Select(n=>n.ToString())));
+        C(sa,"setXManaCostPaid","(Ljava/lang/Integer;)V",g.Rt.BoxInt(selected));
         announced=true;
         return true;
     }

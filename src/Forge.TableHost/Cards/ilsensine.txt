@@ -1,0 +1,12 @@
+Name:Ilsensine
+ManaCost:U U U B B B
+Types:Legendary Creature Horror God
+PT:8/8
+K:Indestructible
+K:Hexproof
+S:Mode$ CantAttack | ValidCard$ Card.Self | IsPresent$ Permanent.YouCtrl+YouDontOwn | PresentCompare$ LT2 | Description$ 除非你操控两个或更多不由你拥有的永久物，否则伊尔神斯因不能进行攻击或阻挡。
+S:Mode$ CantBlock | ValidCard$ Card.Self | IsPresent$ Permanent.YouCtrl+YouDontOwn | PresentCompare$ LT2 | Secondary$ True
+T:Mode$ SpellCast | ValidCard$ Instant,Sorcery | ValidActivatingPlayer$ You | Execute$ MindReveal | TriggerZones$ Battlefield | TriggerDescription$ 心灵支配～每当你施放瞬间或法术咒语时，目标对手展示其手牌。你可以从这些牌中施放一个咒语，且不需支付其法术力费用。
+SVar:MindReveal:DB$ RevealHand | ValidTgts$ Opponent | SubAbility$ MindCast
+SVar:MindCast:DB$ Play | Valid$ Card.TargetedPlayerCtrl | ValidSA$ Spell | ValidZone$ Hand | WithoutManaCost$ True | Optional$ True
+Oracle:Indestructible, hexproof\nIlsensine can't attack or block unless you control two or more permanents you don't own.\nPsychic Dominion — Whenever you cast an instant or sorcery spell, target opponent reveals their hand. You may cast a spell from among those cards without paying its mana cost.

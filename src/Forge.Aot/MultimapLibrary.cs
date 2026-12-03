@@ -8,7 +8,15 @@ namespace Planeswalker.ForgeAot
     public sealed partial class JRuntime
     {
         private sealed class JavaMultimap
-        {internal readonly List<(JValue Key,JValue Value)> Entries=new List<(JValue,JValue)>();internal bool Unique;internal int Version;internal string? EnumClass;}
+        {
+            internal readonly List<(JValue Key,JValue Value)> Entries=new List<(JValue,JValue)>();
+            internal bool Unique;
+            internal string? EnumClass;
+            private int version;
+            internal Action? StaticSourceChanged;
+            internal Action? SbaChanged;
+            internal int Version { get => version; set { if (version == value) return; version = value; StaticSourceChanged?.Invoke(); SbaChanged?.Invoke(); } }
+        }
         private sealed class MultimapBuilderValue {internal bool Unique;internal string? EnumClass;}
         private sealed class MultimapView : IList<JValue>
         {

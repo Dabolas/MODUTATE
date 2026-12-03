@@ -13,7 +13,7 @@ public sealed partial class HeadlessMatch
             for(int i=0;i<entries.Length;i++){
                 var target=C(entries[i],"getKey","()Ljava/lang/Object;");capacity-=maximum[i];
                 int min=(int)Math.Max(0,left-capacity),max=Math.Min(left,maximum[i]);
-                int amount=ControllerSeat(ctrl)!=0||checkingActions?max:TableNumber("分配给 "+Describe(target)+" 的伤害防止量",min,max);
+                int amount=!HumanDecision(ctrl)||checkingActions?max:TableNumber("分配给 "+Describe(target)+" 的伤害防止量",min,max);
                 if(amount>0)chosen.Add(new(target,g.Rt.BoxInt(amount)));
                 left-=amount;
             }

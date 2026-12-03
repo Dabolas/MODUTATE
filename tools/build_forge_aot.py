@@ -246,6 +246,65 @@ def find_member(classes, owner, name, desc, field=False, visited=None):
     return None
 
 
+def direct_instance_getters(classes):
+    entries = []
+    for owner in sorted(classes):
+        cls = classes[owner][0]
+        for method in cls.methods:
+            if method["access"] & 0x28 or method.get("handlers"):
+                continue
+            parameters, returns = descriptor(method["descriptor"])
+            if parameters or returns == "V":
+                continue
+            return_op = "areturn" if returns.startswith(("L", "[")) else {
+                "J": "lreturn", "F": "freturn", "D": "dreturn"
+            }.get(returns, "ireturn")
+            instructions = method.get("instructions", [])
+            if [i["op"] for i in instructions] != ["aload_0", "getfield", return_op]:
+                continue
+            target = cls.member_ref(instructions[1]["args"][0])
+            field = find_member(classes, *target, field=True)
+            if field is not None:
+                entries.append((owner,method["name"],method["descriptor"],*field))
+    return field_accessor_source(entries, "Getters", "Getter")
+
+
+def direct_instance_setters(classes):
+    entries = []
+    for owner in sorted(classes):
+        cls = classes[owner][0]
+        for method in cls.methods:
+            if method["access"] & 0x28 or method.get("handlers"):
+                continue
+            parameters, returns = descriptor(method["descriptor"])
+            if len(parameters) != 1 or returns != "V":
+                continue
+            parameter = parameters[0]
+            load_op = "aload_1" if parameter.startswith(("L", "[")) else {
+                "J": "lload_1", "F": "fload_1", "D": "dload_1"
+            }.get(parameter, "iload_1")
+            instructions = method.get("instructions", [])
+            if [i["op"] for i in instructions] != ["aload_0", load_op, "putfield", "return"]:
+                continue
+            target = cls.member_ref(instructions[2]["args"][0])
+            field = find_member(classes, *target, field=True)
+            if field is not None:
+                entries.append((owner,method["name"],method["descriptor"],*field))
+    return field_accessor_source(entries, "Setters", "Setter")
+
+
+def field_accessor_source(entries, group, kind):
+    chunks = []
+    for start in range(0,len(entries),64):
+        calls = "\n".join(f"p.RegisterInstanceField{kind}("+",".join(map(q,entry))+");" for entry in entries[start:start+64])
+        chunks.append(f"private static void Add{start//64}(JProgram p){{\n{calls}\n}}")
+    registration = "".join(f"Add{index}(p);" for index in range(len(chunks)))
+    return (f"// Generated exact instance field {group.lower()}. No runtime code inspection.\n"
+            "using Planeswalker.ForgeAot;\nnamespace Planeswalker.ForgeAot.Generated{"
+            f"internal static class ForgeField{group}{{public static void Register(JProgram p){{"
+            + registration + "}\n" + "\n".join(chunks) + "\n}}\n")
+
+
 def generate(modules, check=False):
     OUT.mkdir(parents=True,exist_ok=True); generated = OUT / "generated"; generated.mkdir(exist_ok=True)
     classes, inputs = {}, []
@@ -303,8 +362,10 @@ def generate(modules, check=False):
         text="// Static C# generated from pinned Forge class files. GPL-3.0-or-later.\nusing System;\nusing Planeswalker.ForgeAot;\nnamespace Planeswalker.ForgeAot.Generated{internal static class C"+str(class_id)+"{\n"+create+"\n".join(initializers+bodies)+"}}\n"
         destination=f"C{class_id:04d}.Generated.cs";(generated/destination).write_text(text,encoding="utf-8");outputs.append(destination)
         if (class_id+1)%200==0: print(f"AOT classes: {class_id+1}/{len(classes)}",flush=True)
-    main="// Generated static program metadata. No class/JAR payload or dynamic loading.\nusing Planeswalker.ForgeAot;\nnamespace Planeswalker.ForgeAot.Generated{public static class ForgeProgram{public static JRuntime CreateForGame(){ForgeBuildStatus.Readiness.RequireReady();return new JRuntime(BuildForDevelopment());}public static JProgram BuildForDevelopment(){var p=new JProgram();"+"".join(f"p.Add(C{i}.Build());" for i in range(len(classes)))+"foreach(var f in ForgeRuleFactories.Entries)p.Factories.Add(new JRuleFactory(f[0],f[1],f[2],f[3]));ForgeConcatSites.Register(p);ForgeLambdaSites.Register(p);ForgeRecordSites.Register(p);return p;}}}\n"
+    main="// Generated static program metadata. No class/JAR payload or dynamic loading.\nusing Planeswalker.ForgeAot;\nnamespace Planeswalker.ForgeAot.Generated{public static class ForgeProgram{public static JRuntime CreateForGame(){ForgeBuildStatus.Readiness.RequireReady();return new JRuntime(BuildForDevelopment());}public static JProgram BuildForDevelopment(){var p=new JProgram();"+"".join(f"p.Add(C{i}.Build());" for i in range(len(classes)))+"foreach(var f in ForgeRuleFactories.Entries)p.Factories.Add(new JRuleFactory(f[0],f[1],f[2],f[3]));ForgeConcatSites.Register(p);ForgeLambdaSites.Register(p);ForgeRecordSites.Register(p);ForgeFieldGetters.Register(p);ForgeFieldSetters.Register(p);p.MarkGeneratedBodies();return p;}}}\n"
     (generated/"ForgeProgram.Generated.cs").write_text(main,encoding="utf-8");outputs.append("ForgeProgram.Generated.cs")
+    (generated/"ForgeFieldGetters.Generated.cs").write_text(direct_instance_getters(classes),encoding="utf-8");outputs.append("ForgeFieldGetters.Generated.cs")
+    (generated/"ForgeFieldSetters.Generated.cs").write_text(direct_instance_setters(classes),encoding="utf-8");outputs.append("ForgeFieldSetters.Generated.cs")
     registries=json.loads((ROOT/"data/forge/registries.json").read_text(encoding="utf-8"))
     factories=[]
     for kind in ("triggers","replacements","effects"):

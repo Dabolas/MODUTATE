@@ -4,6 +4,7 @@
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Cards/ilsensine.txt" LogicalName="Planeswalker.Cards.Ilsensine" />
     <InternalsVisibleTo Include="EmbeddedLibrary"/>
     <ProjectReference Include="../../migration/forge-aot/Forge.Generated.csproj"/>
     <ProjectReference Include="../Forge.Aot/Forge.Aot.csproj"/>

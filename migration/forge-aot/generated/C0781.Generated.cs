@@ -11,8 +11,8 @@ c.Add(new JMethod(9026,"forge/game/replacement/ReplacementHandler","<init>","(Lf
 c.Add(new JMethod(9027,"forge/game/replacement/ReplacementHandler","getReplacementList","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;)Ljava/util/List;",1,12,7,new JHandler[]{},M9027));
 c.Add(new JMethod(9028,"forge/game/replacement/ReplacementHandler","collectReplacer","(Lforge/game/replacement/ReplacementEffect;Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Lforge/game/zone/Zone;Ljava/util/List;)Z",2,7,3,new JHandler[]{},M9028));
 c.Add(new JMethod(9029,"forge/game/replacement/ReplacementHandler","cantHappenCheck","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Z",1,3,4,new JHandler[]{},M9029));
-c.Add(new JMethod(9030,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;",1,10,5,new JHandler[]{},M9030));
-c.Add(new JMethod(9031,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Lforge/game/player/Player;)Lforge/game/replacement/ReplacementResult;",2,11,5,new JHandler[]{},M9031));
+c.Add(new JMethod(9030,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;",1,14,9,new JHandler[]{},M9030));
+c.Add(new JMethod(9031,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Lforge/game/player/Player;Ljava/util/List;)Lforge/game/replacement/ReplacementResult;",2,11,5,new JHandler[]{},M9031));
 c.Add(new JMethod(9032,"forge/game/replacement/ReplacementHandler","executeReplacement","(Ljava/util/Map;Lforge/game/replacement/ReplacementEffect;Lforge/game/player/Player;)Lforge/game/replacement/ReplacementResult;",2,12,7,new JHandler[]{},M9032));
 c.Add(new JMethod(9033,"forge/game/replacement/ReplacementHandler","getPossibleReplaceDamageList","(Lforge/game/player/PlayerCollection;ZLforge/game/card/CardDamageTable;Lforge/game/spellability/SpellAbility;)V",2,20,4,new JHandler[]{},M9033));
 c.Add(new JMethod(9034,"forge/game/replacement/ReplacementHandler","runSingleReplaceDamageEffect","(Lforge/game/replacement/ReplacementEffect;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Lforge/game/player/Player;Lforge/game/card/CardDamageTable;Lforge/game/card/CardDamageTable;)V",2,24,5,new JHandler[]{},M9034));
@@ -341,185 +341,259 @@ case 29:{f.Push(f.Locals[3]);f.Pc=30;continue;}
 case 30:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/card/Card"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=33;continue;}
 case 33:{return rt.Call(f,"forge/game/card/Card","getController","()Lforge/game/player/Player;","invokevirtual",36);}
 case 36:{f.Locals[4]=f.Pop();f.Pc=38;continue;}
-case 38:{return rt.Call(f,"forge/game/replacement/ReplacementLayer","values","()[Lforge/game/replacement/ReplacementLayer;","invokestatic",41);}
-case 41:{f.Locals[5]=f.Pop();f.Pc=43;continue;}
-case 43:{f.Push(f.Locals[5]);f.Pc=45;continue;}
-case 45:{f.Push(JValue.I(rt.ArrayLength(f.Pop())));f.Pc=46;continue;}
-case 46:{f.Locals[6]=f.Pop();f.Pc=48;continue;}
-case 48:{f.Push(JValue.I(0));f.Pc=49;continue;}
-case 49:{f.Locals[7]=f.Pop();f.Pc=51;continue;}
-case 51:{f.Push(f.Locals[7]);f.Pc=53;continue;}
-case 53:{f.Push(f.Locals[6]);f.Pc=55;continue;}
-case 55:{int b=f.Pop().Int;int a=f.Pop().Int;f.Pc=a>=b?94:58;continue;}
-case 58:{f.Push(f.Locals[5]);f.Pc=60;continue;}
-case 60:{f.Push(f.Locals[7]);f.Pc=62;continue;}
-case 62:{int at=f.Pop().Int;var array=f.Pop();f.Push(rt.ArrayLoad(array,at));f.Pc=63;continue;}
-case 63:{f.Locals[8]=f.Pop();f.Pc=65;continue;}
-case 65:{f.Push(f.Locals[0]);f.Pc=66;continue;}
-case 66:{f.Push(f.Locals[1]);f.Pc=67;continue;}
-case 67:{f.Push(f.Locals[2]);f.Pc=68;continue;}
-case 68:{f.Push(f.Locals[8]);f.Pc=70;continue;}
-case 70:{f.Push(f.Locals[4]);f.Pc=72;continue;}
-case 72:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Lforge/game/player/Player;)Lforge/game/replacement/ReplacementResult;","invokevirtual",75);}
-case 75:{f.Locals[9]=f.Pop();f.Pc=77;continue;}
-case 77:{f.Push(f.Locals[9]);f.Pc=79;continue;}
-case 79:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=82;continue;}
-case 82:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?88:85;continue;}
-case 85:{f.Push(f.Locals[9]);f.Pc=87;continue;}
-case 87:{return JStep.Return(f.Pop());}
-case 88:{f.Locals[7]=JValue.I(unchecked(f.Locals[7].Int+(1)));f.Pc=91;continue;}
-case 91:{f.Pc=51;continue;}
-case 94:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=97;continue;}
-case 97:{return JStep.Return(f.Pop());}
+case 38:{f.Push(f.Locals[1]);f.Pc=39;continue;}
+case 39:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementType","Moved","Lforge/game/replacement/ReplacementType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementType","Moved","Lforge/game/replacement/ReplacementType;"));f.Pc=42;continue;}
+case 42:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?70:45;continue;}
+case 45:{f.Push(f.Locals[1]);f.Pc=46;continue;}
+case 46:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementType","Tap","Lforge/game/replacement/ReplacementType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementType","Tap","Lforge/game/replacement/ReplacementType;"));f.Pc=49;continue;}
+case 49:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?70:52;continue;}
+case 52:{f.Push(f.Locals[1]);f.Pc=53;continue;}
+case 53:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementType","Untap","Lforge/game/replacement/ReplacementType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementType","Untap","Lforge/game/replacement/ReplacementType;"));f.Pc=56;continue;}
+case 56:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?70:59;continue;}
+case 59:{f.Push(f.Locals[1]);f.Pc=60;continue;}
+case 60:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementType","ProduceMana","Lforge/game/replacement/ReplacementType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementType","ProduceMana","Lforge/game/replacement/ReplacementType;"));f.Pc=63;continue;}
+case 63:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?70:66;continue;}
+case 66:{f.Push(JValue.I(1));f.Pc=67;continue;}
+case 67:{f.Pc=71;continue;}
+case 70:{f.Push(JValue.I(0));f.Pc=71;continue;}
+case 71:{f.Locals[5]=f.Pop();f.Pc=73;continue;}
+case 73:{f.Push(JValue.R(null));f.Pc=74;continue;}
+case 74:{f.Locals[6]=f.Pop();f.Pc=76;continue;}
+case 76:{return rt.Call(f,"forge/game/replacement/ReplacementLayer","values","()[Lforge/game/replacement/ReplacementLayer;","invokestatic",79);}
+case 79:{f.Locals[7]=f.Pop();f.Pc=81;continue;}
+case 81:{f.Push(f.Locals[7]);f.Pc=83;continue;}
+case 83:{f.Push(JValue.I(rt.ArrayLength(f.Pop())));f.Pc=84;continue;}
+case 84:{f.Locals[8]=f.Pop();f.Pc=86;continue;}
+case 86:{f.Push(JValue.I(0));f.Pc=87;continue;}
+case 87:{f.Locals[9]=f.Pop();f.Pc=89;continue;}
+case 89:{f.Push(f.Locals[9]);f.Pc=91;continue;}
+case 91:{f.Push(f.Locals[8]);f.Pc=93;continue;}
+case 93:{int b=f.Pop().Int;int a=f.Pop().Int;f.Pc=a>=b?292:96;continue;}
+case 96:{f.Push(f.Locals[7]);f.Pc=98;continue;}
+case 98:{f.Push(f.Locals[9]);f.Pc=100;continue;}
+case 100:{int at=f.Pop().Int;var array=f.Pop();f.Push(rt.ArrayLoad(array,at));f.Pc=101;continue;}
+case 101:{f.Locals[10]=f.Pop();f.Pc=103;continue;}
+case 103:{f.Push(f.Locals[5]);f.Pc=105;continue;}
+case 105:{f.Pc=f.Pop().Int!=0?121:108;continue;}
+case 108:{f.Push(f.Locals[0]);f.Pc=109;continue;}
+case 109:{f.Push(f.Locals[1]);f.Pc=110;continue;}
+case 110:{f.Push(f.Locals[2]);f.Pc=111;continue;}
+case 111:{f.Push(f.Locals[10]);f.Pc=113;continue;}
+case 113:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","getReplacementList","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;)Ljava/util/List;","invokevirtual",116);}
+case 116:{f.Locals[11]=f.Pop();f.Pc=118;continue;}
+case 118:{f.Pc=230;continue;}
+case 121:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=124;continue;}
+case 124:{f.StackOp("dup");f.Pc=125;continue;}
+case 125:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",128);}
+case 128:{f.Locals[11]=f.Pop();f.Pc=130;continue;}
+case 130:{f.Push(f.Locals[6]);f.Pc=132;continue;}
+case 132:{f.Pc=f.Pop().Reference!=null?170:135;continue;}
+case 135:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=138;continue;}
+case 138:{f.StackOp("dup");f.Pc=139;continue;}
+case 139:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",142);}
+case 142:{f.Locals[6]=f.Pop();f.Pc=144;continue;}
+case 144:{f.Push(f.Locals[0]);f.Pc=145;continue;}
+case 145:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","game","Lforge/game/Game;"));f.Pc=148;continue;}
+case 148:{if(!rt.EnsureInitialized(f,"forge/game/replacement/ReplacementHandler$LayerCandidateCollector"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/replacement/ReplacementHandler$LayerCandidateCollector")));f.Pc=151;continue;}
+case 151:{f.StackOp("dup");f.Pc=152;continue;}
+case 152:{f.Push(f.Locals[0]);f.Pc=153;continue;}
+case 153:{f.Push(f.Locals[1]);f.Pc=154;continue;}
+case 154:{f.Push(f.Locals[2]);f.Pc=155;continue;}
+case 155:{f.Push(f.Locals[10]);f.Pc=157;continue;}
+case 157:{f.Push(f.Locals[11]);f.Pc=159;continue;}
+case 159:{f.Push(f.Locals[6]);f.Pc=161;continue;}
+case 161:{return rt.Call(f,"forge/game/replacement/ReplacementHandler$LayerCandidateCollector","<init>","(Lforge/game/replacement/ReplacementHandler;Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Ljava/util/List;Ljava/util/List;)V","invokespecial",164);}
+case 164:{return rt.Call(f,"forge/game/Game","forEachCardInGame","(Lforge/util/Visitor;)V","invokevirtual",167);}
+case 167:{f.Pc=230;continue;}
+case 170:{f.Push(f.Locals[6]);f.Pc=172;continue;}
+case 172:{return rt.Call(f,"java/util/List","iterator","()Ljava/util/Iterator;","invokeinterface",177);}
+case 177:{f.Locals[12]=f.Pop();f.Pc=179;continue;}
+case 179:{f.Push(f.Locals[12]);f.Pc=181;continue;}
+case 181:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",186);}
+case 186:{f.Pc=f.Pop().Int==0?230:189;continue;}
+case 189:{f.Push(f.Locals[12]);f.Pc=191;continue;}
+case 191:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",196);}
+case 196:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/replacement/ReplacementHandler$LayerCandidate"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=199;continue;}
+case 199:{f.Locals[13]=f.Pop();f.Pc=201;continue;}
+case 201:{f.Push(f.Locals[0]);f.Pc=202;continue;}
+case 202:{f.Push(f.Locals[13]);f.Pc=204;continue;}
+case 204:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler$LayerCandidate","effect","Lforge/game/replacement/ReplacementEffect;"));f.Pc=207;continue;}
+case 207:{f.Push(f.Locals[1]);f.Pc=208;continue;}
+case 208:{f.Push(f.Locals[2]);f.Pc=209;continue;}
+case 209:{f.Push(f.Locals[10]);f.Pc=211;continue;}
+case 211:{f.Push(f.Locals[13]);f.Pc=213;continue;}
+case 213:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler$LayerCandidate","zone","Lforge/game/zone/Zone;"));f.Pc=216;continue;}
+case 216:{f.Push(f.Locals[11]);f.Pc=218;continue;}
+case 218:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","collectReplacer","(Lforge/game/replacement/ReplacementEffect;Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Lforge/game/zone/Zone;Ljava/util/List;)Z","invokevirtual",221);}
+case 221:{f.Pc=f.Pop().Int!=0?227:224;continue;}
+case 224:{f.Pc=230;continue;}
+case 227:{f.Pc=179;continue;}
+case 230:{f.Push(f.Locals[11]);f.Pc=232;continue;}
+case 232:{return rt.Call(f,"java/util/List","isEmpty","()Z","invokeinterface",237);}
+case 237:{f.Pc=f.Pop().Int==0?258:240;continue;}
+case 240:{f.Push(f.Locals[6]);f.Pc=242;continue;}
+case 242:{f.Pc=f.Pop().Reference==null?286:245;continue;}
+case 245:{f.Push(f.Locals[6]);f.Pc=247;continue;}
+case 247:{return rt.Call(f,"java/util/List","isEmpty","()Z","invokeinterface",252);}
+case 252:{f.Pc=f.Pop().Int==0?286:255;continue;}
+case 255:{f.Pc=292;continue;}
+case 258:{f.Push(JValue.R(null));f.Pc=259;continue;}
+case 259:{f.Locals[6]=f.Pop();f.Pc=261;continue;}
+case 261:{f.Push(f.Locals[0]);f.Pc=262;continue;}
+case 262:{f.Push(f.Locals[1]);f.Pc=263;continue;}
+case 263:{f.Push(f.Locals[2]);f.Pc=264;continue;}
+case 264:{f.Push(f.Locals[10]);f.Pc=266;continue;}
+case 266:{f.Push(f.Locals[4]);f.Pc=268;continue;}
+case 268:{f.Push(f.Locals[11]);f.Pc=270;continue;}
+case 270:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;Lforge/game/player/Player;Ljava/util/List;)Lforge/game/replacement/ReplacementResult;","invokevirtual",273);}
+case 273:{f.Locals[12]=f.Pop();f.Pc=275;continue;}
+case 275:{f.Push(f.Locals[12]);f.Pc=277;continue;}
+case 277:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=280;continue;}
+case 280:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=ReferenceEquals(a,b)?286:283;continue;}
+case 283:{f.Push(f.Locals[12]);f.Pc=285;continue;}
+case 285:{return JStep.Return(f.Pop());}
+case 286:{f.Locals[9]=JValue.I(unchecked(f.Locals[9].Int+(1)));f.Pc=289;continue;}
+case 289:{f.Pc=89;continue;}
+case 292:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=295;continue;}
+case 295:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
 internal static JStep M9031(JRuntime rt,JFrame f)
 {
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
-case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
-case 1:{f.Push(f.Locals[1]);f.Pc=2;continue;}
-case 2:{f.Push(f.Locals[2]);f.Pc=3;continue;}
-case 3:{f.Push(f.Locals[3]);f.Pc=4;continue;}
-case 4:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","getReplacementList","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;Lforge/game/replacement/ReplacementLayer;)Ljava/util/List;","invokevirtual",7);}
-case 7:{f.Locals[5]=f.Pop();f.Pc=9;continue;}
-case 9:{f.Push(f.Locals[5]);f.Pc=11;continue;}
-case 11:{return rt.Call(f,"java/util/List","isEmpty","()Z","invokeinterface",16);}
-case 16:{f.Pc=f.Pop().Int==0?23:19;continue;}
-case 19:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=22;continue;}
-case 22:{return JStep.Return(f.Pop());}
-case 23:{f.Push(f.Locals[3]);f.Pc=24;continue;}
-case 24:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementLayer","CantHappen","Lforge/game/replacement/ReplacementLayer;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementLayer","CantHappen","Lforge/game/replacement/ReplacementLayer;"));f.Pc=27;continue;}
-case 27:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?46:30;continue;}
-case 30:{f.Push(f.Locals[5]);f.Pc=32;continue;}
-case 32:{f.Push(JValue.I(0));f.Pc=33;continue;}
-case 33:{return rt.Call(f,"java/util/List","get","(I)Ljava/lang/Object;","invokeinterface",38);}
-case 38:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/replacement/ReplacementEffect"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=41;continue;}
-case 41:{f.Locals[6]=f.Pop();f.Pc=43;continue;}
-case 43:{f.Pc=58;continue;}
-case 46:{f.Push(f.Locals[4]);f.Pc=48;continue;}
-case 48:{return rt.Call(f,"forge/game/player/Player","getController","()Lforge/game/player/PlayerController;","invokevirtual",51);}
-case 51:{f.Push(f.Locals[5]);f.Pc=53;continue;}
-case 53:{return rt.Call(f,"forge/game/player/PlayerController","chooseSingleReplacementEffect","(Ljava/util/List;)Lforge/game/replacement/ReplacementEffect;","invokevirtual",56);}
-case 56:{f.Locals[6]=f.Pop();f.Pc=58;continue;}
-case 58:{f.Push(f.Locals[5]);f.Pc=60;continue;}
-case 60:{f.Push(f.Locals[6]);f.Pc=62;continue;}
-case 62:{return rt.Call(f,"java/util/List","remove","(Ljava/lang/Object;)Z","invokeinterface",67);}
-case 67:{f.StackOp("pop");f.Pc=68;continue;}
-case 68:{f.Push(f.Locals[6]);f.Pc=70;continue;}
-case 70:{f.Push(JValue.I(1));f.Pc=71;continue;}
-case 71:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setHasRun","(Z)V","invokevirtual",74);}
-case 74:{f.Push(f.Locals[0]);f.Pc=75;continue;}
-case 75:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","hasRun","Ljava/util/Set;"));f.Pc=78;continue;}
-case 78:{f.Push(f.Locals[6]);f.Pc=80;continue;}
-case 80:{return rt.Call(f,"java/util/Set","add","(Ljava/lang/Object;)Z","invokeinterface",85);}
-case 85:{f.StackOp("pop");f.Pc=86;continue;}
-case 86:{f.Push(f.Locals[6]);f.Pc=88;continue;}
-case 88:{f.Push(f.Locals[5]);f.Pc=90;continue;}
-case 90:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setOtherChoices","(Ljava/util/List;)V","invokevirtual",93);}
-case 93:{f.Push(f.Locals[0]);f.Pc=94;continue;}
-case 94:{f.Push(f.Locals[2]);f.Pc=95;continue;}
-case 95:{f.Push(f.Locals[6]);f.Pc=97;continue;}
-case 97:{f.Push(f.Locals[4]);f.Pc=99;continue;}
-case 99:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","executeReplacement","(Ljava/util/Map;Lforge/game/replacement/ReplacementEffect;Lforge/game/player/Player;)Lforge/game/replacement/ReplacementResult;","invokevirtual",102);}
-case 102:{f.Locals[7]=f.Pop();f.Pc=104;continue;}
-case 104:{f.Push(f.Locals[7]);f.Pc=106;continue;}
-case 106:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=109;continue;}
-case 109:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?157:112;continue;}
-case 112:{f.Push(f.Locals[5]);f.Pc=114;continue;}
-case 114:{return rt.Call(f,"java/util/List","isEmpty","()Z","invokeinterface",119);}
-case 119:{f.Pc=f.Pop().Int!=0?130:122;continue;}
-case 122:{f.Push(f.Locals[0]);f.Pc=123;continue;}
-case 123:{f.Push(f.Locals[1]);f.Pc=124;continue;}
-case 124:{f.Push(f.Locals[2]);f.Pc=125;continue;}
-case 125:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;","invokevirtual",128);}
-case 128:{f.Locals[7]=f.Pop();f.Pc=130;continue;}
-case 130:{f.Push(f.Locals[6]);f.Pc=132;continue;}
-case 132:{f.Push(JValue.I(0));f.Pc=133;continue;}
-case 133:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setHasRun","(Z)V","invokevirtual",136);}
-case 136:{f.Push(f.Locals[0]);f.Pc=137;continue;}
-case 137:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","hasRun","Ljava/util/Set;"));f.Pc=140;continue;}
-case 140:{f.Push(f.Locals[6]);f.Pc=142;continue;}
-case 142:{return rt.Call(f,"java/util/Set","remove","(Ljava/lang/Object;)Z","invokeinterface",147);}
-case 147:{f.StackOp("pop");f.Pc=148;continue;}
-case 148:{f.Push(f.Locals[6]);f.Pc=150;continue;}
-case 150:{f.Push(JValue.R(null));f.Pc=151;continue;}
-case 151:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setOtherChoices","(Ljava/util/List;)V","invokevirtual",154);}
-case 154:{f.Push(f.Locals[7]);f.Pc=156;continue;}
-case 156:{return JStep.Return(f.Pop());}
-case 157:{f.Push(f.Locals[6]);f.Pc=159;continue;}
-case 159:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","getDescription","()Ljava/lang/String;","invokevirtual",162);}
-case 162:{f.Locals[8]=f.Pop();f.Pc=164;continue;}
-case 164:{f.Push(f.Locals[8]);f.Pc=166;continue;}
-case 166:{return rt.Call(f,"org/apache/commons/lang3/StringUtils","isEmpty","(Ljava/lang/CharSequence;)Z","invokestatic",169);}
-case 169:{f.Pc=f.Pop().Int!=0?191:172;continue;}
-case 172:{f.Push(f.Locals[0]);f.Pc=173;continue;}
-case 173:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","game","Lforge/game/Game;"));f.Pc=176;continue;}
-case 176:{if(!rt.EnsureInitialized(f,"forge/game/event/GameEventAddLog"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/event/GameEventAddLog")));f.Pc=179;continue;}
-case 179:{f.StackOp("dup");f.Pc=180;continue;}
-case 180:{if(!rt.StaticReady(f,"forge/game/GameLogEntryType","EFFECT_REPLACED","Lforge/game/GameLogEntryType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/GameLogEntryType","EFFECT_REPLACED","Lforge/game/GameLogEntryType;"));f.Pc=183;continue;}
-case 183:{f.Push(f.Locals[8]);f.Pc=185;continue;}
-case 185:{return rt.Call(f,"forge/game/event/GameEventAddLog","<init>","(Lforge/game/GameLogEntryType;Ljava/lang/String;)V","invokespecial",188);}
-case 188:{return rt.Call(f,"forge/game/Game","fireEvent","(Lforge/game/event/Event;)V","invokevirtual",191);}
-case 191:{f.Push(f.Locals[7]);f.Pc=193;continue;}
-case 193:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"));f.Pc=196;continue;}
-case 196:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?328:199;continue;}
-case 199:{f.Push(f.Locals[2]);f.Pc=200;continue;}
-case 200:{return rt.Call(f,"forge/game/ability/AbilityKey","newMap","(Ljava/util/Map;)Ljava/util/EnumMap;","invokestatic",203);}
-case 203:{f.Locals[9]=f.Pop();f.Pc=205;continue;}
-case 205:{f.Push(f.Locals[9]);f.Pc=207;continue;}
-case 207:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"));f.Pc=210;continue;}
-case 210:{return rt.Call(f,"java/util/Map","remove","(Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",215);}
-case 215:{f.StackOp("pop");f.Pc=216;continue;}
-case 216:{f.Push(f.Locals[9]);f.Pc=218;continue;}
-case 218:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"));f.Pc=221;continue;}
-case 221:{return rt.Call(f,"java/util/Map","containsKey","(Ljava/lang/Object;)Z","invokeinterface",226);}
-case 226:{f.Pc=f.Pop().Int==0?244:229;continue;}
-case 229:{f.Push(f.Locals[9]);f.Pc=231;continue;}
-case 231:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"));f.Pc=234;continue;}
-case 234:{f.Push(JValue.I(1));f.Pc=235;continue;}
-case 235:{return rt.Call(f,"java/lang/Boolean","valueOf","(Z)Ljava/lang/Boolean;","invokestatic",238);}
-case 238:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",243);}
-case 243:{f.StackOp("pop");f.Pc=244;continue;}
-case 244:{f.Push(f.Locals[0]);f.Pc=245;continue;}
-case 245:{f.Push(f.Locals[1]);f.Pc=246;continue;}
-case 246:{f.Push(f.Locals[9]);f.Pc=248;continue;}
-case 248:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;","invokevirtual",251);}
-case 251:{f.Locals[10]=f.Pop();f.Pc=253;continue;}
-case 253:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementHandler$2","$SwitchMap$forge$game$replacement$ReplacementResult","[I"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementHandler$2","$SwitchMap$forge$game$replacement$ReplacementResult","[I"));f.Pc=256;continue;}
-case 256:{f.Push(f.Locals[10]);f.Pc=258;continue;}
-case 258:{return rt.Call(f,"forge/game/replacement/ReplacementResult","ordinal","()I","invokevirtual",261);}
-case 261:{int at=f.Pop().Int;var array=f.Pop();f.Push(rt.ArrayLoad(array,at));f.Pc=262;continue;}
-case 262:{switch(f.Pop().Int){case 1:f.Pc=288;break;case 2:f.Pc=288;break;default:f.Pc=312;break;}continue;}
-case 288:{f.Push(f.Locals[2]);f.Pc=289;continue;}
-case 289:{f.Push(f.Locals[9]);f.Pc=291;continue;}
-case 291:{return rt.Call(f,"java/util/Map","putAll","(Ljava/util/Map;)V","invokeinterface",296);}
-case 296:{f.Push(f.Locals[2]);f.Pc=297;continue;}
-case 297:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"));f.Pc=300;continue;}
-case 300:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"));f.Pc=303;continue;}
-case 303:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",308);}
-case 308:{f.StackOp("pop");f.Pc=309;continue;}
-case 309:{f.Pc=328;continue;}
-case 312:{f.Push(f.Locals[10]);f.Pc=314;continue;}
-case 314:{f.Locals[7]=f.Pop();f.Pc=316;continue;}
-case 316:{f.Push(f.Locals[2]);f.Pc=317;continue;}
-case 317:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"));f.Pc=320;continue;}
-case 320:{f.Push(f.Locals[10]);f.Pc=322;continue;}
-case 322:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",327);}
-case 327:{f.StackOp("pop");f.Pc=328;continue;}
-case 328:{f.Push(f.Locals[6]);f.Pc=330;continue;}
-case 330:{f.Push(JValue.I(0));f.Pc=331;continue;}
-case 331:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setHasRun","(Z)V","invokevirtual",334);}
-case 334:{f.Push(f.Locals[0]);f.Pc=335;continue;}
-case 335:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","hasRun","Ljava/util/Set;"));f.Pc=338;continue;}
-case 338:{f.Push(f.Locals[6]);f.Pc=340;continue;}
-case 340:{return rt.Call(f,"java/util/Set","remove","(Ljava/lang/Object;)Z","invokeinterface",345);}
-case 345:{f.StackOp("pop");f.Pc=346;continue;}
-case 346:{f.Push(f.Locals[6]);f.Pc=348;continue;}
-case 348:{f.Push(JValue.R(null));f.Pc=349;continue;}
-case 349:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setOtherChoices","(Ljava/util/List;)V","invokevirtual",352);}
-case 352:{f.Push(f.Locals[7]);f.Pc=354;continue;}
-case 354:{return JStep.Return(f.Pop());}
+case 0:{f.Push(f.Locals[3]);f.Pc=1;continue;}
+case 1:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementLayer","CantHappen","Lforge/game/replacement/ReplacementLayer;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementLayer","CantHappen","Lforge/game/replacement/ReplacementLayer;"));f.Pc=4;continue;}
+case 4:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?23:7;continue;}
+case 7:{f.Push(f.Locals[5]);f.Pc=9;continue;}
+case 9:{f.Push(JValue.I(0));f.Pc=10;continue;}
+case 10:{return rt.Call(f,"java/util/List","get","(I)Ljava/lang/Object;","invokeinterface",15);}
+case 15:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/replacement/ReplacementEffect"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=18;continue;}
+case 18:{f.Locals[6]=f.Pop();f.Pc=20;continue;}
+case 20:{f.Pc=35;continue;}
+case 23:{f.Push(f.Locals[4]);f.Pc=25;continue;}
+case 25:{return rt.Call(f,"forge/game/player/Player","getController","()Lforge/game/player/PlayerController;","invokevirtual",28);}
+case 28:{f.Push(f.Locals[5]);f.Pc=30;continue;}
+case 30:{return rt.Call(f,"forge/game/player/PlayerController","chooseSingleReplacementEffect","(Ljava/util/List;)Lforge/game/replacement/ReplacementEffect;","invokevirtual",33);}
+case 33:{f.Locals[6]=f.Pop();f.Pc=35;continue;}
+case 35:{f.Push(f.Locals[5]);f.Pc=37;continue;}
+case 37:{f.Push(f.Locals[6]);f.Pc=39;continue;}
+case 39:{return rt.Call(f,"java/util/List","remove","(Ljava/lang/Object;)Z","invokeinterface",44);}
+case 44:{f.StackOp("pop");f.Pc=45;continue;}
+case 45:{f.Push(f.Locals[6]);f.Pc=47;continue;}
+case 47:{f.Push(JValue.I(1));f.Pc=48;continue;}
+case 48:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setHasRun","(Z)V","invokevirtual",51);}
+case 51:{f.Push(f.Locals[0]);f.Pc=52;continue;}
+case 52:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","hasRun","Ljava/util/Set;"));f.Pc=55;continue;}
+case 55:{f.Push(f.Locals[6]);f.Pc=57;continue;}
+case 57:{return rt.Call(f,"java/util/Set","add","(Ljava/lang/Object;)Z","invokeinterface",62);}
+case 62:{f.StackOp("pop");f.Pc=63;continue;}
+case 63:{f.Push(f.Locals[6]);f.Pc=65;continue;}
+case 65:{f.Push(f.Locals[5]);f.Pc=67;continue;}
+case 67:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setOtherChoices","(Ljava/util/List;)V","invokevirtual",70);}
+case 70:{f.Push(f.Locals[0]);f.Pc=71;continue;}
+case 71:{f.Push(f.Locals[2]);f.Pc=72;continue;}
+case 72:{f.Push(f.Locals[6]);f.Pc=74;continue;}
+case 74:{f.Push(f.Locals[4]);f.Pc=76;continue;}
+case 76:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","executeReplacement","(Ljava/util/Map;Lforge/game/replacement/ReplacementEffect;Lforge/game/player/Player;)Lforge/game/replacement/ReplacementResult;","invokevirtual",79);}
+case 79:{f.Locals[7]=f.Pop();f.Pc=81;continue;}
+case 81:{f.Push(f.Locals[7]);f.Pc=83;continue;}
+case 83:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","NotReplaced","Lforge/game/replacement/ReplacementResult;"));f.Pc=86;continue;}
+case 86:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?134:89;continue;}
+case 89:{f.Push(f.Locals[5]);f.Pc=91;continue;}
+case 91:{return rt.Call(f,"java/util/List","isEmpty","()Z","invokeinterface",96);}
+case 96:{f.Pc=f.Pop().Int!=0?107:99;continue;}
+case 99:{f.Push(f.Locals[0]);f.Pc=100;continue;}
+case 100:{f.Push(f.Locals[1]);f.Pc=101;continue;}
+case 101:{f.Push(f.Locals[2]);f.Pc=102;continue;}
+case 102:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;","invokevirtual",105);}
+case 105:{f.Locals[7]=f.Pop();f.Pc=107;continue;}
+case 107:{f.Push(f.Locals[6]);f.Pc=109;continue;}
+case 109:{f.Push(JValue.I(0));f.Pc=110;continue;}
+case 110:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setHasRun","(Z)V","invokevirtual",113);}
+case 113:{f.Push(f.Locals[0]);f.Pc=114;continue;}
+case 114:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","hasRun","Ljava/util/Set;"));f.Pc=117;continue;}
+case 117:{f.Push(f.Locals[6]);f.Pc=119;continue;}
+case 119:{return rt.Call(f,"java/util/Set","remove","(Ljava/lang/Object;)Z","invokeinterface",124);}
+case 124:{f.StackOp("pop");f.Pc=125;continue;}
+case 125:{f.Push(f.Locals[6]);f.Pc=127;continue;}
+case 127:{f.Push(JValue.R(null));f.Pc=128;continue;}
+case 128:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setOtherChoices","(Ljava/util/List;)V","invokevirtual",131);}
+case 131:{f.Push(f.Locals[7]);f.Pc=133;continue;}
+case 133:{return JStep.Return(f.Pop());}
+case 134:{f.Push(f.Locals[6]);f.Pc=136;continue;}
+case 136:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","getDescription","()Ljava/lang/String;","invokevirtual",139);}
+case 139:{f.Locals[8]=f.Pop();f.Pc=141;continue;}
+case 141:{f.Push(f.Locals[8]);f.Pc=143;continue;}
+case 143:{return rt.Call(f,"org/apache/commons/lang3/StringUtils","isEmpty","(Ljava/lang/CharSequence;)Z","invokestatic",146);}
+case 146:{f.Pc=f.Pop().Int!=0?168:149;continue;}
+case 149:{f.Push(f.Locals[0]);f.Pc=150;continue;}
+case 150:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","game","Lforge/game/Game;"));f.Pc=153;continue;}
+case 153:{if(!rt.EnsureInitialized(f,"forge/game/event/GameEventAddLog"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/event/GameEventAddLog")));f.Pc=156;continue;}
+case 156:{f.StackOp("dup");f.Pc=157;continue;}
+case 157:{if(!rt.StaticReady(f,"forge/game/GameLogEntryType","EFFECT_REPLACED","Lforge/game/GameLogEntryType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/GameLogEntryType","EFFECT_REPLACED","Lforge/game/GameLogEntryType;"));f.Pc=160;continue;}
+case 160:{f.Push(f.Locals[8]);f.Pc=162;continue;}
+case 162:{return rt.Call(f,"forge/game/event/GameEventAddLog","<init>","(Lforge/game/GameLogEntryType;Ljava/lang/String;)V","invokespecial",165);}
+case 165:{return rt.Call(f,"forge/game/Game","fireEvent","(Lforge/game/event/Event;)V","invokevirtual",168);}
+case 168:{f.Push(f.Locals[7]);f.Pc=170;continue;}
+case 170:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"));f.Pc=173;continue;}
+case 173:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?304:176;continue;}
+case 176:{f.Push(f.Locals[2]);f.Pc=177;continue;}
+case 177:{return rt.Call(f,"forge/game/ability/AbilityKey","newMap","(Ljava/util/Map;)Ljava/util/EnumMap;","invokestatic",180);}
+case 180:{f.Locals[9]=f.Pop();f.Pc=182;continue;}
+case 182:{f.Push(f.Locals[9]);f.Pc=184;continue;}
+case 184:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"));f.Pc=187;continue;}
+case 187:{return rt.Call(f,"java/util/Map","remove","(Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",192);}
+case 192:{f.StackOp("pop");f.Pc=193;continue;}
+case 193:{f.Push(f.Locals[9]);f.Pc=195;continue;}
+case 195:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"));f.Pc=198;continue;}
+case 198:{return rt.Call(f,"java/util/Map","containsKey","(Ljava/lang/Object;)Z","invokeinterface",203);}
+case 203:{f.Pc=f.Pop().Int==0?221:206;continue;}
+case 206:{f.Push(f.Locals[9]);f.Pc=208;continue;}
+case 208:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","EffectOnly","Lforge/game/ability/AbilityKey;"));f.Pc=211;continue;}
+case 211:{f.Push(JValue.I(1));f.Pc=212;continue;}
+case 212:{return rt.Call(f,"java/lang/Boolean","valueOf","(Z)Ljava/lang/Boolean;","invokestatic",215);}
+case 215:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",220);}
+case 220:{f.StackOp("pop");f.Pc=221;continue;}
+case 221:{f.Push(f.Locals[0]);f.Pc=222;continue;}
+case 222:{f.Push(f.Locals[1]);f.Pc=223;continue;}
+case 223:{f.Push(f.Locals[9]);f.Pc=225;continue;}
+case 225:{return rt.Call(f,"forge/game/replacement/ReplacementHandler","run","(Lforge/game/replacement/ReplacementType;Ljava/util/Map;)Lforge/game/replacement/ReplacementResult;","invokevirtual",228);}
+case 228:{f.Locals[10]=f.Pop();f.Pc=230;continue;}
+case 230:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementHandler$2","$SwitchMap$forge$game$replacement$ReplacementResult","[I"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementHandler$2","$SwitchMap$forge$game$replacement$ReplacementResult","[I"));f.Pc=233;continue;}
+case 233:{f.Push(f.Locals[10]);f.Pc=235;continue;}
+case 235:{return rt.Call(f,"forge/game/replacement/ReplacementResult","ordinal","()I","invokevirtual",238);}
+case 238:{int at=f.Pop().Int;var array=f.Pop();f.Push(rt.ArrayLoad(array,at));f.Pc=239;continue;}
+case 239:{switch(f.Pop().Int){case 1:f.Pc=264;break;case 2:f.Pc=264;break;default:f.Pc=288;break;}continue;}
+case 264:{f.Push(f.Locals[2]);f.Pc=265;continue;}
+case 265:{f.Push(f.Locals[9]);f.Pc=267;continue;}
+case 267:{return rt.Call(f,"java/util/Map","putAll","(Ljava/util/Map;)V","invokeinterface",272);}
+case 272:{f.Push(f.Locals[2]);f.Pc=273;continue;}
+case 273:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"));f.Pc=276;continue;}
+case 276:{if(!rt.StaticReady(f,"forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/replacement/ReplacementResult","Updated","Lforge/game/replacement/ReplacementResult;"));f.Pc=279;continue;}
+case 279:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",284);}
+case 284:{f.StackOp("pop");f.Pc=285;continue;}
+case 285:{f.Pc=304;continue;}
+case 288:{f.Push(f.Locals[10]);f.Pc=290;continue;}
+case 290:{f.Locals[7]=f.Pop();f.Pc=292;continue;}
+case 292:{f.Push(f.Locals[2]);f.Pc=293;continue;}
+case 293:{if(!rt.StaticReady(f,"forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/ability/AbilityKey","ReplacementResult","Lforge/game/ability/AbilityKey;"));f.Pc=296;continue;}
+case 296:{f.Push(f.Locals[10]);f.Pc=298;continue;}
+case 298:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",303);}
+case 303:{f.StackOp("pop");f.Pc=304;continue;}
+case 304:{f.Push(f.Locals[6]);f.Pc=306;continue;}
+case 306:{f.Push(JValue.I(0));f.Pc=307;continue;}
+case 307:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setHasRun","(Z)V","invokevirtual",310);}
+case 310:{f.Push(f.Locals[0]);f.Pc=311;continue;}
+case 311:{f.Push(rt.GetField(f.Pop(),"forge/game/replacement/ReplacementHandler","hasRun","Ljava/util/Set;"));f.Pc=314;continue;}
+case 314:{f.Push(f.Locals[6]);f.Pc=316;continue;}
+case 316:{return rt.Call(f,"java/util/Set","remove","(Ljava/lang/Object;)Z","invokeinterface",321);}
+case 321:{f.StackOp("pop");f.Pc=322;continue;}
+case 322:{f.Push(f.Locals[6]);f.Pc=324;continue;}
+case 324:{f.Push(JValue.R(null));f.Pc=325;continue;}
+case 325:{return rt.Call(f,"forge/game/replacement/ReplacementEffect","setOtherChoices","(Ljava/util/List;)V","invokevirtual",328);}
+case 328:{f.Push(f.Locals[7]);f.Pc=330;continue;}
+case 330:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 

@@ -7,7 +7,7 @@ namespace Planeswalker.Core
     {
         public int protocol=1, turn, activePlayerId, priorityPlayerId, selectedBlockerId, pendingAttackerId, promptCardId=-1;
         public long inputId;
-        public bool declaringAttackers, declaringBlockers, canUndo, priorityWindow;
+        public bool declaringAttackers, declaringBlockers, canUndo, priorityWindow, stackContinuation, directorTurn, archenemy;
         public string status="playing", phase="", prompt="", okLabel="OK", cancelLabel="Cancel", error="";
         public string notice="";
         public int tutorialStep;
@@ -17,7 +17,12 @@ namespace Planeswalker.Core
         public PlayerView[] players=System.Array.Empty<PlayerView>();
         public StackView[] stackItems=System.Array.Empty<StackView>();
         public string[] stack=System.Array.Empty<string>();
+        public string[] playerAnte=System.Array.Empty<string>(),guestAnte=System.Array.Empty<string>();
+        public int playerInitialAnteIndex=-1;
         public ChoiceView? choice;
+        // Immutable display faces. The roster is alphabetical and never contains draw order.
+        public CardView[] schemeRoster=System.Array.Empty<CardView>();
+        public CardView? lastScheme;
 
         internal MatchView CopyForTable()
         {
@@ -29,7 +34,7 @@ namespace Planeswalker.Core
     }
     public sealed class PlayerView
     {
-        public int id, life, handCount, libraryCount;
+        public int id, life, handCount, libraryCount, schemeDeckCount;
         public bool local, lost, selectableDefender;
         public string name="";
         public CommandView command=new CommandView();
@@ -44,7 +49,20 @@ namespace Planeswalker.Core
             return copy;
         }
     }
-    public sealed class CommandView { public bool protectedFromEverything,monarch,initiative,initiativeImplemented,dungeonImplemented,commanderImplemented; public int ringLevel,ringBearerId,ringTemptations; public string dungeon="",room=""; }
+    public sealed class CommandView
+    {
+        public bool protectedFromEverything,monarch,initiative,initiativeImplemented,dungeonImplemented,commanderImplemented;
+        public int ringLevel,ringBearerId,ringTemptations;
+        public string dungeon="",room="";
+        public CommandModuleView[] modules=System.Array.Empty<CommandModuleView>();
+        public string timeLockRules=>System.Array.Find(modules,module=>module.artKey=="Modules/TimeLock")?.rules??"";
+        public string cascadeModuleRules=>System.Array.Find(modules,module=>module.artKey=="Modules/Cascade")?.rules??"";
+    }
+    public sealed class CommandModuleView
+    {
+        public string name="",artKey="",rules="",brief="";
+        public bool enabled=true;
+    }
     public sealed class CardView
     {
         public int id, power, toughness, damage, blockingAttackerId;

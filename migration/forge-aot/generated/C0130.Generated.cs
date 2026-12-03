@@ -461,7 +461,7 @@ case 22:{return rt.Call(f,"forge/game/player/PlayerCollection","iterator","()Lja
 case 25:{f.Locals[2]=f.Pop();f.Pc=26;continue;}
 case 26:{f.Push(f.Locals[2]);f.Pc=27;continue;}
 case 27:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",32);}
-case 32:{f.Pc=f.Pop().Int==0?86:35;continue;}
+case 32:{f.Pc=f.Pop().Int==0?92:35;continue;}
 case 35:{f.Push(f.Locals[2]);f.Pc=36;continue;}
 case 36:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",41);}
 case 41:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/player/Player"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=44;continue;}
@@ -473,19 +473,21 @@ case 50:{if(!rt.StaticReady(f,"forge/game/zone/ZoneType","Battlefield","Lforge/g
 case 53:{return rt.Call(f,"forge/game/player/Player","getZone","(Lforge/game/zone/ZoneType;)Lforge/game/zone/PlayerZone;","invokevirtual",56);}
 case 56:{f.Push(f.Locals[1]);f.Pc=57;continue;}
 case 57:{return rt.Call(f,"forge/game/zone/PlayerZone","getLKICopy","(Ljava/util/Map;)Lforge/game/zone/Zone;","invokevirtual",60);}
-case 60:{return rt.Call(f,"forge/game/card/CardCollection","addAll","(Ljava/lang/Iterable;)Z","invokevirtual",63);}
-case 63:{f.StackOp("pop");f.Pc=64;continue;}
-case 64:{f.Push(f.Locals[0]);f.Pc=65;continue;}
-case 65:{f.Push(rt.GetField(f.Pop(),"forge/game/Game","lastStateGraveyard","Lforge/game/card/CardCollection;"));f.Pc=68;continue;}
-case 68:{f.Push(f.Locals[3]);f.Pc=69;continue;}
-case 69:{if(!rt.StaticReady(f,"forge/game/zone/ZoneType","Graveyard","Lforge/game/zone/ZoneType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/zone/ZoneType","Graveyard","Lforge/game/zone/ZoneType;"));f.Pc=72;continue;}
-case 72:{return rt.Call(f,"forge/game/player/Player","getZone","(Lforge/game/zone/ZoneType;)Lforge/game/zone/PlayerZone;","invokevirtual",75);}
-case 75:{f.Push(f.Locals[1]);f.Pc=76;continue;}
-case 76:{return rt.Call(f,"forge/game/zone/PlayerZone","getLKICopy","(Ljava/util/Map;)Lforge/game/zone/Zone;","invokevirtual",79);}
-case 79:{return rt.Call(f,"forge/game/card/CardCollection","addAll","(Ljava/lang/Iterable;)Z","invokevirtual",82);}
-case 82:{f.StackOp("pop");f.Pc=83;continue;}
-case 83:{f.Pc=26;continue;}
-case 86:{return JStep.ReturnVoid;}
+case 60:{return rt.Call(f,"forge/game/zone/Zone","getCards","()Lforge/game/card/CardCollectionView;","invokevirtual",63);}
+case 63:{return rt.Call(f,"forge/game/card/CardCollection","addAllUnique","(Ljava/util/Collection;)Z","invokevirtual",66);}
+case 66:{f.StackOp("pop");f.Pc=67;continue;}
+case 67:{f.Push(f.Locals[0]);f.Pc=68;continue;}
+case 68:{f.Push(rt.GetField(f.Pop(),"forge/game/Game","lastStateGraveyard","Lforge/game/card/CardCollection;"));f.Pc=71;continue;}
+case 71:{f.Push(f.Locals[3]);f.Pc=72;continue;}
+case 72:{if(!rt.StaticReady(f,"forge/game/zone/ZoneType","Graveyard","Lforge/game/zone/ZoneType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/zone/ZoneType","Graveyard","Lforge/game/zone/ZoneType;"));f.Pc=75;continue;}
+case 75:{return rt.Call(f,"forge/game/player/Player","getZone","(Lforge/game/zone/ZoneType;)Lforge/game/zone/PlayerZone;","invokevirtual",78);}
+case 78:{f.Push(f.Locals[1]);f.Pc=79;continue;}
+case 79:{return rt.Call(f,"forge/game/zone/PlayerZone","getLKICopy","(Ljava/util/Map;)Lforge/game/zone/Zone;","invokevirtual",82);}
+case 82:{return rt.Call(f,"forge/game/zone/Zone","getCards","()Lforge/game/card/CardCollectionView;","invokevirtual",85);}
+case 85:{return rt.Call(f,"forge/game/card/CardCollection","addAllUnique","(Ljava/util/Collection;)Z","invokevirtual",88);}
+case 88:{f.StackOp("pop");f.Pc=89;continue;}
+case 89:{f.Pc=26;continue;}
+case 92:{return JStep.ReturnVoid;}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 

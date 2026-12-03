@@ -59,7 +59,7 @@ c.Add(new JMethod(9768,"forge/game/spellability/TargetRestrictions","canTgtPlane
 c.Add(new JMethod(9769,"forge/game/spellability/TargetRestrictions","hasCandidates","(Lforge/game/spellability/SpellAbility;)Z",17,6,5,new JHandler[]{},M9769));
 c.Add(new JMethod(9770,"forge/game/spellability/TargetRestrictions","getNumCandidates","(Lforge/game/spellability/SpellAbility;)I",17,6,3,new JHandler[]{},M9770));
 c.Add(new JMethod(9771,"forge/game/spellability/TargetRestrictions","getAllCandidates","(Lforge/game/spellability/SpellAbility;)Ljava/util/List;",17,2,3,new JHandler[]{},M9771));
-c.Add(new JMethod(9772,"forge/game/spellability/TargetRestrictions","getAllCandidates","(Lforge/game/spellability/SpellAbility;Z)Ljava/util/List;",17,7,2,new JHandler[]{},M9772));
+c.Add(new JMethod(9772,"forge/game/spellability/TargetRestrictions","getAllCandidates","(Lforge/game/spellability/SpellAbility;Z)Ljava/util/List;",17,9,2,new JHandler[]{new JHandler(84,143,151,""),new JHandler(151,153,151,"")},M9772));
 c.Add(new JMethod(9773,"forge/game/spellability/TargetRestrictions","isUniqueTargets","()Z",17,1,1,new JHandler[]{},M9773));
 c.Add(new JMethod(9774,"forge/game/spellability/TargetRestrictions","setUniqueTargets","(Z)V",17,2,2,new JHandler[]{},M9774));
 c.Add(new JMethod(9775,"forge/game/spellability/TargetRestrictions","isWithoutSameCreatureType","()Z",1,1,1,new JHandler[]{},M9775));
@@ -1188,29 +1188,40 @@ case 72:{f.Pc=f.Pop().Int==0?78:75;continue;}
 case 75:{f.Push(f.Locals[4]);f.Pc=77;continue;}
 case 77:{return JStep.Return(f.Pop());}
 case 78:{f.Push(f.Locals[3]);f.Pc=79;continue;}
-case 79:{f.Push(f.Locals[0]);f.Pc=80;continue;}
-case 80:{f.Push(rt.GetField(f.Pop(),"forge/game/spellability/TargetRestrictions","tgtZone","Ljava/util/List;"));f.Pc=83;continue;}
-case 83:{return rt.Call(f,"forge/game/Game","getCardsIn","(Ljava/lang/Iterable;)Lforge/game/card/CardCollectionView;","invokevirtual",86);}
-case 86:{return rt.Call(f,"forge/game/card/CardCollectionView","iterator","()Ljava/util/Iterator;","invokeinterface",91);}
-case 91:{f.Locals[5]=f.Pop();f.Pc=93;continue;}
-case 93:{f.Push(f.Locals[5]);f.Pc=95;continue;}
-case 95:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",100);}
-case 100:{f.Pc=f.Pop().Int==0?137:103;continue;}
-case 103:{f.Push(f.Locals[5]);f.Pc=105;continue;}
-case 105:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",110);}
-case 110:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/card/Card"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=113;continue;}
-case 113:{f.Locals[6]=f.Pop();f.Pc=115;continue;}
-case 115:{f.Push(f.Locals[1]);f.Pc=116;continue;}
-case 116:{f.Push(f.Locals[6]);f.Pc=118;continue;}
-case 118:{return rt.Call(f,"forge/game/spellability/SpellAbility","canTarget","(Lforge/game/GameObject;)Z","invokevirtual",121);}
-case 121:{f.Pc=f.Pop().Int==0?134:124;continue;}
-case 124:{f.Push(f.Locals[4]);f.Pc=126;continue;}
-case 126:{f.Push(f.Locals[6]);f.Pc=128;continue;}
-case 128:{return rt.Call(f,"java/util/List","add","(Ljava/lang/Object;)Z","invokeinterface",133);}
-case 133:{f.StackOp("pop");f.Pc=134;continue;}
-case 134:{f.Pc=93;continue;}
-case 137:{f.Push(f.Locals[4]);f.Pc=139;continue;}
-case 139:{return JStep.Return(f.Pop());}
+case 79:{return rt.Call(f,"forge/game/staticability/StaticAbilityCantTarget","beginCandidateCheck","(Lforge/game/Game;)Lforge/game/staticability/StaticAbilityCantTarget$CandidateScope;","invokestatic",82);}
+case 82:{f.Locals[5]=f.Pop();f.Pc=84;continue;}
+case 84:{f.Push(f.Locals[3]);f.Pc=85;continue;}
+case 85:{f.Push(f.Locals[0]);f.Pc=86;continue;}
+case 86:{f.Push(rt.GetField(f.Pop(),"forge/game/spellability/TargetRestrictions","tgtZone","Ljava/util/List;"));f.Pc=89;continue;}
+case 89:{return rt.Call(f,"forge/game/Game","getCardsIn","(Ljava/lang/Iterable;)Lforge/game/card/CardCollectionView;","invokevirtual",92);}
+case 92:{return rt.Call(f,"forge/game/card/CardCollectionView","iterator","()Ljava/util/Iterator;","invokeinterface",97);}
+case 97:{f.Locals[6]=f.Pop();f.Pc=99;continue;}
+case 99:{f.Push(f.Locals[6]);f.Pc=101;continue;}
+case 101:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",106);}
+case 106:{f.Pc=f.Pop().Int==0?143:109;continue;}
+case 109:{f.Push(f.Locals[6]);f.Pc=111;continue;}
+case 111:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",116);}
+case 116:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/card/Card"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=119;continue;}
+case 119:{f.Locals[7]=f.Pop();f.Pc=121;continue;}
+case 121:{f.Push(f.Locals[1]);f.Pc=122;continue;}
+case 122:{f.Push(f.Locals[7]);f.Pc=124;continue;}
+case 124:{return rt.Call(f,"forge/game/spellability/SpellAbility","canTarget","(Lforge/game/GameObject;)Z","invokevirtual",127);}
+case 127:{f.Pc=f.Pop().Int==0?140:130;continue;}
+case 130:{f.Push(f.Locals[4]);f.Pc=132;continue;}
+case 132:{f.Push(f.Locals[7]);f.Pc=134;continue;}
+case 134:{return rt.Call(f,"java/util/List","add","(Ljava/lang/Object;)Z","invokeinterface",139);}
+case 139:{f.StackOp("pop");f.Pc=140;continue;}
+case 140:{f.Pc=99;continue;}
+case 143:{f.Push(f.Locals[5]);f.Pc=145;continue;}
+case 145:{return rt.Call(f,"forge/game/staticability/StaticAbilityCantTarget","endCandidateCheck","(Lforge/game/staticability/StaticAbilityCantTarget$CandidateScope;)V","invokestatic",148);}
+case 148:{f.Pc=161;continue;}
+case 151:{f.Locals[8]=f.Pop();f.Pc=153;continue;}
+case 153:{f.Push(f.Locals[5]);f.Pc=155;continue;}
+case 155:{return rt.Call(f,"forge/game/staticability/StaticAbilityCantTarget","endCandidateCheck","(Lforge/game/staticability/StaticAbilityCantTarget$CandidateScope;)V","invokestatic",158);}
+case 158:{f.Push(f.Locals[8]);f.Pc=160;continue;}
+case 160:{throw new JavaFault(rt.NonNull(f.Pop()));}
+case 161:{f.Push(f.Locals[4]);f.Pc=163;continue;}
+case 163:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 

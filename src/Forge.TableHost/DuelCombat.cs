@@ -3,21 +3,22 @@ using Planeswalker.ForgeAot;
 
 public sealed partial class HeadlessMatch
 {
+    int MinimumBlockers(JValue attacker,JValue defender)=>
+        Math.Max(1,S(CombatUtil,"getMinNumBlockersForAttacker","("+BotCard+BotPlayer+")I",attacker,defender).Int);
+
     JHostResult CombatChoice(int seat,JValue combat,bool attacking)
     {
         if(phaseLesson!=null&&lessonStep==6)return PhaseLessonCombat(seat,combat,attacking);
-        if(seat!=0){
-            if(TacticalBot&&(attacking?BotAttack(combat):BotBlock(combat)))return JHostResult.Complete();
-            if(attacking)Attack(seat,combat);else Block(seat,combat);
+        if(!HumanSeat(seat)){
+            if(UsesTacticalBot(seat)&&(attacking?BotAttack(combat,seat):BotBlock(combat,seat)))return JHostResult.Complete();
+            if(attacking)Attack(seat,combat,1);else Block(seat,combat);
             return JHostResult.Complete();
         }
+        bool yielding=skippingTurn>=0&&(archenemyRoster!=null||skippingTurn==C(g.Phase,"getTurn","()I").Int);
+        if(attacking&&yielding&&AttackDeclarationFits(seat,combat))
+            return JHostResult.Complete();
         var candidates=Zone(0,"Battlefield").Where(card=>B(card,"isCreature")).ToArray();
-        if(skippingTurn==C(g.Phase,"getTurn","()I").Int){
-            bool mayPass=attacking?S("forge/game/combat/CombatUtil","validateAttackers","(Lforge/game/combat/Combat;)Z",combat).Int!=0:
-                S("forge/game/combat/CombatUtil","validateBlocks","(Lforge/game/combat/Combat;Lforge/game/player/Player;)Ljava/lang/String;",combat,g.Players[0]).Reference==null;
-            if(mayPass)return JHostResult.Complete();
-        }
-        if(!attacking)return ChooseBlockers(combat,candidates);
+        if(!attacking)return ChooseBlockers(combat,candidates,yielding);
         var pairs=new List<(JValue Card,JValue Target)>();
         var defenders=Items(C(combat,"getDefenders","()Lforge/util/collect/FCollectionView;"));
         foreach(var card in candidates)
@@ -49,16 +50,20 @@ public sealed partial class HeadlessMatch
     sealed class BotDecisions(long seed)
     {
         readonly Random random=new(unchecked((int)(seed^(seed>>32))));
-        public int ChooseInteger(string kind,int minimum,int maximum)=>(int)(minimum+Math.Floor(random.NextDouble()*((long)maximum-minimum+1)));
+        // Hypothetical choices made while quoting a player's actions must not
+        // consume the random stream for decisions that are actually played.
+        internal Random? PreviewRandom {get;set;}
+        Random CurrentRandom=>PreviewRandom??random;
+        public int ChooseInteger(string kind,int minimum,int maximum)=>(int)(minimum+Math.Floor(CurrentRandom.NextDouble()*((long)maximum-minimum+1)));
         public int Choose(string kind,IEnumerable<string> offered,int? preferred=null){
             int count=offered.Count();
             if(count==0)throw new HostDecisionGap(kind+": no legal options");
-            return preferred??random.Next(count);
+            return preferred??CurrentRandom.Next(count);
         }
         public T Pick<T>(string kind,T[] values,Func<T,string> label)=>values[Choose(kind,values.Select(label))];
         public T[] Shuffle<T>(string kind,IEnumerable<T> values,Func<T,string> label){
             var list=values.ToArray();
-            for(int i=list.Length-1;i>0;i--){int j=random.Next(i+1);(list[i],list[j])=(list[j],list[i]);}
+            for(int i=list.Length-1;i>0;i--){int j=CurrentRandom.Next(i+1);(list[i],list[j])=(list[j],list[i]);}
             return list;
         }
     }

@@ -7,7 +7,8 @@ public sealed partial class HeadlessMatch
     JValue AsList(IEnumerable<JValue> values)=>g.Rt.ListOf(values.ToArray());
     string Describe(JValue v){
         if(v.Reference==null)return "";
-        if(Seat(v)>=0)return Seat(v)==0?"你":"对手";
+        int seat=Seat(v);
+        if(seat>=0)return archenemyRoster?[seat]??(seat==0?"你":"对手");
         return OptionalText(C(v,"toString","()Ljava/lang/String;"));
     }
     JHostResult BottomFromHand(JValue[] hand,int count)
@@ -86,7 +87,7 @@ public sealed partial class HeadlessMatch
     void Human(string name,Func<JValue[],JHostResult> handle){
         var previous=g.Decision(name);
         if(previous==null)throw new InvalidOperationException("Missing controller delegate "+name);
-        g.SetDecision(name,(controller,args)=>!checkingActions&&ControllerSeat(controller)==0?handle(args):previous(controller,args));
+        g.SetDecision(name,(controller,args)=>!checkingActions&&HumanDecision(controller)?handle(args):previous(controller,args));
     }
     JHostResult YesNo(string title,string accept="执行",string decline="放弃"){
         var wait=Ask("Z",title,(cmd,ids)=>{
@@ -115,7 +116,12 @@ public sealed partial class HeadlessMatch
         Human("confirmPayment",a=>YesNo(OptionalText(a[1]),"支付","不支付"));
         Human("chooseBinary",a=>YesNo(OptionalText(a[1]),Describe(a[2])+" · 是","否"));
         Human("willPutCardOnTop",a=>YesNo(Name(a[0])+" · 放回牌库顶？","放在顶上","放在底下"));
-        Human("chooseCardsToDiscardFrom",a=>{
+        const string discardDecision="chooseCardsToDiscardFrom";
+        var previousDiscard=g.Decision(discardDecision)!;
+        g.SetDecision(discardDecision,(controller,a)=>{
+            // A computed hand-size difference can be negative. There are no cards to discard in that case.
+            if(a[4].Int<=0)return JHostResult.Complete(Cards(Array.Empty<JValue>()));
+            if(checkingActions||!HumanDecision(controller))return previousDiscard(controller,a);
             string owner=Seat(a[0])==0?"你的手牌":"对手的手牌";
             return Offers(owner+" · 选择要弃掉的牌",Items(a[2]),a[3].Int,a[4].Int,CardList,v=>Cards(v),
                 "discard",visibleCards:Items(a[5]));
@@ -146,11 +152,18 @@ public sealed partial class HeadlessMatch
         });
         Human("chooseSpellAbilitiesForEffect",a=>Offers(OptionalText(a[2]),Items(a[0]),a[3].Int,a[3].Int,JavaList,AsList));
         Human("getAbilityToPlay",a=>{
-            var options=Items(a[1]);
-            if(options.Length>1)options=options.Where(sa=>CanFundVariant(sa,0)).ToArray();
+            var options=CastChoices(a[0],a[1],0);
+            if(options.Length==0)return JHostResult.Complete();
             return Single("选择异能",options,"Lforge/game/spellability/SpellAbility;");
         });
-        foreach(var e in new[]{("chooseCounterType","选择指示物","Lforge/game/card/CounterType;"),("chooseKeywordForPump","选择关键字","Ljava/lang/String;"),("chooseSingleReplacementEffect","选择替代效应","Lforge/game/replacement/ReplacementEffect;"),("chooseSingleStaticAbility","选择静止式异能","Lforge/game/staticability/StaticAbility;"),("chooseRollToIgnore","忽略哪次掷骰","Ljava/lang/Integer;"),("chooseRollToModify","修改哪次掷骰","Ljava/lang/Integer;"),("chooseManaFromPool","选择法术力","Lforge/game/mana/Mana;"),("chooseStartingHand","选择起始手牌","Lforge/game/zone/PlayerZone;")})
+        // Forge applies every eligible reduction. Use its default order for both
+        // the player's affordability quote and actual payment.
+        const string costReductionOrder="chooseSingleStaticAbility";
+        var botReductionOrder=g.Decision(costReductionOrder) ?? throw new InvalidOperationException("Missing controller delegate "+costReductionOrder);
+        g.SetDecision(costReductionOrder,(controller,args)=>HumanDecision(controller)
+            ?JHostResult.Complete(C(args[0],"get","(I)Ljava/lang/Object;",JValue.I(0)))
+            :botReductionOrder(controller,args));
+        foreach(var e in new[]{("chooseCounterType","选择指示物","Lforge/game/card/CounterType;"),("chooseKeywordForPump","选择关键字","Ljava/lang/String;"),("chooseSingleReplacementEffect","选择替代效应","Lforge/game/replacement/ReplacementEffect;"),("chooseRollToIgnore","忽略哪次掷骰","Ljava/lang/Integer;"),("chooseRollToModify","修改哪次掷骰","Ljava/lang/Integer;"),("chooseManaFromPool","选择法术力","Lforge/game/mana/Mana;"),("chooseStartingHand","选择起始手牌","Lforge/game/zone/PlayerZone;")})
             Human(e.Item1,a=>Single(e.Item2,Items(a[0]),e.Item3));
         Human("chooseSector",a=>Single("选择区域",Items(a[2]),"Ljava/lang/String;"));
         Human("chooseProtectionType",a=>Single("选择保护类别",Items(a[1]),"Ljava/lang/String;"));

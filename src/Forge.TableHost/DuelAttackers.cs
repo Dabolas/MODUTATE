@@ -11,6 +11,12 @@ public sealed partial class HeadlessMatch
         var destinations=new Dictionary<(string Kind,int Id),JValue>();
         int choosing=-1;
         bool ReadyToConfirm()=>choosing<0&&(requireAll?selected.Count==legal.Count:selected.Count>0);
+        void ClearLocalAttackers()
+        {
+            if(archenemyRoster==null)C(combat,"clearAttackers","()V");
+            else foreach(var entry in legal.Values)
+                C(combat,"removeFromCombat","(Lforge/game/card/Card;)V",entry[0].Card);
+        }
         void Paint(string? error=null)
         {
             View.choice=null;View.declaringAttackers=true;
@@ -58,10 +64,10 @@ public sealed partial class HeadlessMatch
                 Paint();return false;
             }
             if(!(cmd=="attack"&&ReadyToConfirm()||cmd=="noAttack"&&!requireAll&&selected.Count==0))return false;
-            C(combat,"clearAttackers","()V");
+            ClearLocalAttackers();
             foreach(var pair in selected)C(combat,"addAttacker","(Lforge/game/card/Card;Lforge/game/GameEntity;)V",legal[pair.Key][0].Card,pair.Value);
-            if(S("forge/game/combat/CombatUtil","validateAttackers","(Lforge/game/combat/Combat;)Z",combat).Int!=0)return true;
-            C(combat,"clearAttackers","()V");Paint("当前宣告不符合攻击要求，请调整。");return false;
+            if(AttackDeclarationFits(0,combat))return true;
+            ClearLocalAttackers();Paint("当前宣告不符合攻击要求，请调整。");return false;
         },false);
         Paint();
         if(requireAll&&phaseLesson!=null)ReportLesson("input",View);

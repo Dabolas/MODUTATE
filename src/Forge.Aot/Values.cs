@@ -25,9 +25,61 @@ namespace Planeswalker.ForgeAot
     }
     public class JObject
     {
+        internal SnapshotMemberWatch? SnapshotMemberWatch;
         public string ClassName { get; }
         public int Identity { get; }
-        internal readonly Dictionary<string,JValue> Fields=new Dictionary<string,JValue>(StringComparer.Ordinal);
+        private Dictionary<string,JValue>? fields;
+        internal Dictionary<string,JValue> Fields=>fields??=new Dictionary<string,JValue>(StringComparer.Ordinal);
+        internal Dictionary<string,JValue>? ExistingFields=>fields;
+        internal JInstanceLayout? InstanceLayout;
+        private JValue[]? instanceValues;
+        private bool instanceValuesFrozen;
+
+        internal int IndexedFieldCount => instanceValues?.Length ?? 0;
+        internal JValue IndexedField(int index) => instanceValues![index];
+
+        internal void AttachIndexedFields(JValue[]? values,bool frozen=false)
+        {
+            instanceValues = values;
+            instanceValuesFrozen = frozen;
+        }
+
+        internal void ShareIndexedFieldsWith(JObject copy)
+        {
+            instanceValuesFrozen = true;
+            copy.AttachIndexedFields(instanceValues,true);
+        }
+
+        internal JValue[] CopyIndexedFields() => (JValue[])instanceValues!.Clone();
+        internal JValue[] FreezeIndexedFields()
+        {
+            instanceValuesFrozen=true;
+            return instanceValues!;
+        }
+        internal bool UsesIndexedFields(JValue[] expected) => ReferenceEquals(instanceValues,expected);
+
+        internal void CopyIndexedFieldsTo(JObject copy)
+        {
+            if (copy.instanceValuesFrozen) copy.AttachIndexedFields(CopyIndexedFields());
+            else Array.Copy(instanceValues!,copy.instanceValues!,IndexedFieldCount);
+        }
+
+        internal bool SetIndexedField(int index,JValue value)
+        {
+            if (instanceValuesFrozen)
+            {
+                var old = instanceValues![index];
+                if (old.Kind == value.Kind && old.Bits == value.Bits && ReferenceEquals(old.Reference,value.Reference))
+                    return false;
+                instanceValues = CopyIndexedFields();
+                instanceValuesFrozen = false;
+                instanceValues[index] = value;
+                return true;
+            }
+            instanceValues![index] = value;
+            return false;
+        }
+        internal ISnapshotCardProjection? SnapshotProjection;
         internal string? Text;
         internal string? RepresentedClass;
         internal JRuleFactory? Factory;

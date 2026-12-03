@@ -1205,9 +1205,14 @@
 <Compile Include="generated/C1204.Generated.cs" />
 <Compile Include="generated/C1205.Generated.cs" />
 <Compile Include="generated/C1206.Generated.cs" />
+<Compile Include="generated/C1207.Generated.cs" />
+<Compile Include="generated/C1208.Generated.cs" />
+<Compile Include="generated/C1209.Generated.cs" />
 <Compile Include="generated/ForgeProgram.Generated.cs" />
 <Compile Include="generated/ForgeRuleFactories.Generated.cs" />
 <Compile Include="generated/ForgeConcatSites.Generated.cs" />
 <Compile Include="generated/ForgeLambdaSites.Generated.cs" />
 <Compile Include="generated/ForgeRecordSites.Generated.cs" />
+<Compile Include="generated/ForgeFieldGetters.Generated.cs" />
+<Compile Include="generated/ForgeFieldSetters.Generated.cs" />
 <Compile Include="generated/ForgeBuildStatus.Generated.cs" /></ItemGroup></Project>

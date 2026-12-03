@@ -30,30 +30,54 @@ public sealed partial class HeadlessMatch
         switch(message.Reference?.ClassName){
             case "forge/game/event/GameEventTurnBegan":
                 turnChanged=pendingProgress=true;
-                if(IsBotView(C(message,"turnOwner","()Lforge/game/player/PlayerView;")))botMotion!(new(BotMotionKind.Turn));
+                if(AnimatedSeat(C(message,"turnOwner","()Lforge/game/player/PlayerView;")) is int turningSeat)
+                    botMotion!(new(BotMotionKind.Turn,Director:turningSeat==0,Seat:turningSeat));
                 break;
             case "forge/game/event/GameEventCardChangeZone":
                 var to=C(message,"to","()Lforge/game/zone/ZoneView;");
                 if(to.Reference==null)break;
                 string zone=MotionZone(to);
                 if(zone is not ("Battlefield" or "Hand"))break;
-                if(!IsBotView(C(to,"player","()Lforge/game/player/PlayerView;")))break;
+                if(AnimatedSeat(C(to,"player","()Lforge/game/player/PlayerView;")) is not int movingSeat)break;
                 string origin=MotionZone(C(message,"from","()Lforge/game/zone/ZoneView;"));
                 if(zone=="Hand"){
-                    if(origin=="Library")SendMotion(new(BotMotionKind.Draw));
+                    if(origin=="Library")SendMotion(new(BotMotionKind.Draw,Director:movingSeat==0,Seat:movingSeat));
                 }else if(origin!="Battlefield"){
                     var card=C(message,"card","()Lforge/game/card/CardView;");
-                    SendMotion(new(BotMotionKind.Enter,PublicMotionCard(card,zone),origin));
+                    SendMotion(new(BotMotionKind.Enter,PublicMotionCard(card,zone),origin,movingSeat==0,movingSeat));
                 }
                 break;
             case "forge/game/event/GameEventSpellAbilityCast":
                 var stack=C(message,"si","()Lforge/game/spellability/StackItemView;");
-                if(!IsBotView(C(stack,"getActivatingPlayer","()Lforge/game/player/PlayerView;")))break;
+                // The stack shows every trigger. On crowded tables, avoid a
+                // separate animation and full board projection for each one.
+                if(projectedTableSize>=100&&B(stack,"isTrigger"))break;
+                if(AnimatedSeat(C(stack,"getActivatingPlayer","()Lforge/game/player/PlayerView;")) is not int castingSeat)break;
                 var spell=C(message,"sa","()Lforge/game/spellability/SpellAbilityView;");
                 var host=C(spell,"getHostCard","()Lforge/game/card/CardView;");
-                SendMotion(new(B(spell,"isSpell")?BotMotionKind.Cast:BotMotionKind.Activate,PublicMotionCard(host,"Stack")));
+                if(B(spell,"isSpell"))SendMotion(SpellMotion(stack,host,castingSeat));
+                else SendMotion(new(BotMotionKind.Activate,PublicMotionCard(host,"Stack"),Director:castingSeat==0,Seat:castingSeat));
                 break;
         }
+    }
+
+    BotTableMotion SpellMotion(JValue view, JValue host, int seat)
+    {
+        var card = PublicMotionCard(host, "Stack");
+        var cast = new BotTableMotion(BotMotionKind.Cast, card, Director: seat == 0, Seat: seat);
+        // At the cast event the new item is at the top. The live source
+        // remembers its pre-stack zone even after advancing to a new object.
+        var entry = C(g.Stack, "peek", "()Lforge/game/spellability/SpellAbilityStackInstance;");
+        if (entry.Reference == null || C(entry, "getId", "()I").Int != C(view, "getId", "()I").Int) return cast;
+        var ability = C(entry, "getSpellAbility", "()Lforge/game/spellability/SpellAbility;");
+        if (B(ability, "isCopied")) return cast with { Kind = BotMotionKind.Copy };
+        var source = C(entry, "getSourceCard", "()Lforge/game/card/Card;");
+        var origin = C(source, "getCastFrom", "()Lforge/game/zone/Zone;");
+        if (origin.Reference == null) return cast;
+        string zone = g.Rt.InspectEnumName(C(origin, "getZoneType", "()Lforge/game/zone/ZoneType;")) ?? "";
+        card.preparedCopy = zone == "Exile" && host.Reference != null && !B(host,"isFaceDown") && B(source, "isToken") &&
+            g.Rt.InspectEnumName(C(source, "getCurrentStateName", "()Lforge/card/CardStateName;")) == "PreparedSpell";
+        return cast with { Origin = zone, OriginSeat = Seat(C(origin, "getPlayer", "()Lforge/game/player/Player;")) };
     }
 
     void SendMotion(BotTableMotion motion)
@@ -62,7 +86,14 @@ public sealed partial class HeadlessMatch
         botMotion!(motion);
     }
 
-    bool IsBotView(JValue view)=>view.Reference!=null&&C(view,"getId","()I").Int==C(g.Players[1],"getId","()I").Int;
+    int? AnimatedSeat(JValue view)
+    {
+        if(view.Reference==null)return null;
+        int id=C(view,"getId","()I").Int;
+        if(archenemyRoster!=null)return id>0&&id<g.Players.Count||id==0&&DirectorControls()?id:null;
+        if(DirectorControls()&&id==C(g.Players[0],"getId","()I").Int)return 0;
+        return id==C(g.Players[1],"getId","()I").Int?1:null;
+    }
     string MotionZone(JValue zone)=>zone.Reference==null?"":g.Rt.InspectEnumName(C(zone,"zoneType","()Lforge/game/zone/ZoneType;"))??"";
 
     CardView PublicMotionCard(JValue card,string zone)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Planeswalker.ForgeAot
 {
@@ -10,11 +11,12 @@ namespace Planeswalker.ForgeAot
         private JValue[] stack;
         private int depth;
         public int Pc,LastPc;
+        internal int PoolSlot=-1;
         internal string? InitializingClass;
         internal JObject? Monitor;
         internal bool InitializeOnEntry,ReflectiveConstructor;
         internal JConcatState? Concat;
-        internal JLambdaInvocation? LambdaInvocation;
+        internal JObject? LambdaCreated;
         internal JRecordState? Record;
         private JFrame(JMethod method)
         {
@@ -25,30 +27,59 @@ namespace Planeswalker.ForgeAot
         {
             int local=0;if(!method.Static)Locals[local++]=receiver;
             if(arguments.Length!=method.Parameters.Length)throw new PortGap("Argument arity: "+method.Key);
-            for(int i=0;i<arguments.Length;i++){Locals[local]=arguments[i];local+=method.Parameters[i]=="J"||method.Parameters[i]=="D"?2:1;}
+            var slots=method.WideArgumentSlots;
+            if(slots==null){
+                for(int i=0;i<arguments.Length;i++)Locals[local+i]=arguments[i];
+            }else{
+                for(int i=0;i<arguments.Length;i++)Locals[local+slots[i]]=arguments[i];
+            }
         }
-        internal JFrame(JMethod method,JFrame caller,int count,bool isStatic):this(method)
+        internal JFrame(JMethod method,JFrame caller,int count,bool isStatic):this(method)=>LoadArguments(caller,count,isStatic);
+        internal void LoadArguments(JFrame caller,int count,bool isStatic)
         {
-            if(count!=method.Parameters.Length)throw new PortGap("Argument arity: "+method.Key);
+            if(count!=Method.Parameters.Length)throw new PortGap("Argument arity: "+Method.Key);
             int start=caller.depth-count;
             int local=0;
             if(!isStatic)Locals[local++]=caller.stack[start-1];
-            for(int i=0;i<count;i++){
-                Locals[local]=caller.stack[start+i];
-                local+=method.Parameters[i]=="J"||method.Parameters[i]=="D"?2:1;
+            var slots=Method.WideArgumentSlots;
+            if(slots==null){
+                for(int i=0;i<count;i++)Locals[local+i]=caller.stack[start+i];
+            }else{
+                for(int i=0;i<count;i++)Locals[local+slots[i]]=caller.stack[start+i];
             }
             int consumed=count+(isStatic?0:1);
             caller.depth-=consumed;
-            Array.Clear(caller.stack,caller.depth,consumed);
         }
+        internal bool ResetForPool(int maxSlots)
+        {
+            if(stack.Length>maxSlots)return false;
+            // Popped operands are unreachable from the interpreter. Clear
+            // the backing buffer once when this frame returns to the pool.
+            Array.Clear(stack,0,stack.Length);
+            depth=0;
+            Array.Clear(Locals,0,Locals.Length);
+            Pc=LastPc=0;
+            InitializingClass=null;
+            Monitor=null;
+            InitializeOnEntry=ReflectiveConstructor=false;
+            Concat=null;
+            LambdaCreated=null;
+            Record=null;
+            return true;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Push(JValue value){
-            if(depth==stack.Length)Array.Resize(ref stack,Math.Max(4,depth*2));
+            if(depth==stack.Length)GrowStack();
             stack[depth++]=value;
         }
+        private void GrowStack()=>Array.Resize(ref stack,Math.Max(4,depth*2));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public JValue Pop(){
-            if(depth==0)throw new PortGap("Operand underflow: "+Method.Key);
-            var value=stack[--depth];stack[depth]=default;return value;
+            if(depth==0)ThrowUnderflow();
+            return stack[--depth];
         }
+        private void ThrowUnderflow()=>throw new PortGap("Operand underflow: "+Method.Key);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public JValue Peek(int below=0)=>stack[depth-1-below];
         public void Clear(){Array.Clear(stack,0,depth);depth=0;}
         public JValue[] Arguments(int count){if(count==0)return Array.Empty<JValue>();var values=new JValue[count];for(int i=count-1;i>=0;i--)values[i]=Pop();return values;}
@@ -101,15 +132,32 @@ namespace Planeswalker.ForgeAot
         public readonly int Id,Access,MaxLocals,MaxStack;
         public readonly string Owner,Name,Descriptor,Key,ReturnType;
         public readonly string[] Parameters;
+        internal readonly int[]? WideArgumentSlots;
         public readonly JHandler[] Handlers;
         public readonly Func<JRuntime,JFrame,JStep>? Body;
+        internal JField? DirectInstanceField,DirectInstanceSetter;
+        internal bool GeneratedBody;
         public bool Static=>(Access&8)!=0;
         public JMethod(int id,string owner,string name,string descriptor,int access,int maxLocals,int maxStack,JHandler[] handlers,Func<JRuntime,JFrame,JStep>? body)
-        {Id=id;Owner=owner;Name=name;Descriptor=descriptor;Key=owner+"."+name+descriptor;Access=access;MaxLocals=maxLocals;MaxStack=maxStack;Handlers=handlers;Body=body;Parameters=JDescriptor.Parameters(descriptor,out ReturnType);}
+        {
+            Id=id;Owner=owner;Name=name;Descriptor=descriptor;Key=owner+"."+name+descriptor;Access=access;
+            MaxLocals=maxLocals;MaxStack=maxStack;Handlers=handlers;Body=body;Parameters=JDescriptor.Parameters(descriptor,out ReturnType);
+            int slot=0;
+            for(int i=0;i<Parameters.Length;i++){
+                if(WideArgumentSlots!=null)WideArgumentSlots[i]=slot;
+                bool wide=Parameters[i] is "J" or "D";
+                if(wide&&WideArgumentSlots==null&&i+1<Parameters.Length){
+                    WideArgumentSlots=new int[Parameters.Length];
+                    for(int earlier=0;earlier<=i;earlier++)WideArgumentSlots[earlier]=earlier;
+                }
+                slot+=wide?2:1;
+            }
+        }
     }
     public sealed class JField
     {
         internal string StorageKey { get; set; } = "";
+        internal int InstanceSlot=-1;
         public readonly string Name,Descriptor;
         public readonly bool Static;
         public readonly JValue Initial;
@@ -139,6 +187,30 @@ namespace Planeswalker.ForgeAot
         public readonly Dictionary<string,JConcatSite> ConcatSites=new Dictionary<string,JConcatSite>(StringComparer.Ordinal);
         public readonly Dictionary<string,JLambdaSite> LambdaSites=new Dictionary<string,JLambdaSite>(StringComparer.Ordinal);
         public readonly Dictionary<string,JRecordSite> RecordSites=new Dictionary<string,JRecordSite>(StringComparer.Ordinal);
+        // Called by the generated program before any handwritten runtime
+        // bindings are installed. Generated bodies never return their CLR frame.
+        public void MarkGeneratedBodies()
+        {
+            foreach(var type in Classes.Values)
+                foreach(var method in type.Methods.Values)
+                    if(method.Id>=0&&method.Body!=null)method.GeneratedBody=true;
+        }
+        public void RegisterInstanceFieldGetter(string owner,string name,string descriptor,string fieldOwner,string fieldName,string fieldDescriptor)
+        {
+            var method=Classes[owner].Methods[name+descriptor];
+            var field=Classes[fieldOwner].Fields[fieldName+":"+fieldDescriptor];
+            if((method.Access&0x28)!=0||method.Parameters.Length!=0||method.Handlers.Length!=0||field.Static)
+                throw new PortGap("Invalid generated instance field getter: "+method.Key);
+            method.DirectInstanceField=field;
+        }
+        public void RegisterInstanceFieldSetter(string owner,string name,string descriptor,string fieldOwner,string fieldName,string fieldDescriptor)
+        {
+            var method=Classes[owner].Methods[name+descriptor];
+            var field=Classes[fieldOwner].Fields[fieldName+":"+fieldDescriptor];
+            if((method.Access&0x28)!=0||method.Parameters.Length!=1||method.ReturnType!="V"||method.Handlers.Length!=0||field.Static)
+                throw new PortGap("Invalid generated instance field setter: "+method.Key);
+            method.DirectInstanceSetter=field;
+        }
         // Generated method bodies and call-site metadata are immutable. Give each
         // runtime its own registries for host classes installed during play.
         public JProgram Fork()

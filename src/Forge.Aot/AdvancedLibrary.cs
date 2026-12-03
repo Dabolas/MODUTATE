@@ -85,7 +85,7 @@ namespace Planeswalker.ForgeAot
             internal SubListValues(JRuntime r,JavaList l,int at,int n){rt=r;list=l;start=at;count=n;version=l.Version;}
             private void Check(int i,bool end=false){if(version!=list.Version)throw rt.Fault("java/util/ConcurrentModificationException");if(i<0||i>count||(!end&&i==count))throw rt.Fault("java/lang/IndexOutOfBoundsException");}
             public int Count{get{Check(0,true);return count;}}public bool IsReadOnly=>list.Immutable;
-            public JValue this[int i]{get{Check(i);return list.Values[start+i];}set{Check(i);rt.Mutable(list,false);list.Values[start+i]=value;}}
+            public JValue this[int i]{get{Check(i);return list.Values[start+i];}set{Check(i);rt.Mutable(list,false);list.Values[start+i]=value;list.Storage.StringSet=null;}}
             public void Insert(int i,JValue v){Check(i,true);rt.Mutable(list);list.Values.Insert(start+i,v);count++;list.Version++;version=list.Version;}
             public void Add(JValue v)=>Insert(count,v);public void RemoveAt(int i){Check(i);rt.Mutable(list);list.Values.RemoveAt(start+i);count--;list.Version++;version=list.Version;}
             public void Clear(){while(Count>0)RemoveAt(Count-1);}public int IndexOf(JValue v){for(int i=0;i<Count;i++)if(rt.NativeEqual(this[i],v))return i;return -1;}public bool Contains(JValue v)=>IndexOf(v)>=0;public bool Remove(JValue v){int i=IndexOf(v);if(i<0)return false;RemoveAt(i);return true;}public void CopyTo(JValue[] a,int at){foreach(var v in this)a[at++]=v;}public IEnumerator<JValue> GetEnumerator(){for(int i=0;i<Count;i++)yield return this[i];}IEnumerator IEnumerable.GetEnumerator()=>GetEnumerator();

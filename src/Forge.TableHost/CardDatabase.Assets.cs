@@ -12,7 +12,7 @@ public sealed partial class CardDatabase
     {
         public readonly string Path=path, Hash=hash;
     }
-    private readonly record struct Address(Shard Shard,int Offset,int Length);
+    private readonly record struct Address(Shard? Shard,int Offset,int Length);
     private sealed class TableIndex(Func<string,byte[]> read)
     {
         internal readonly Dictionary<string,Address> Cards=new(StringComparer.Ordinal), Tokens=new(StringComparer.Ordinal);
@@ -23,6 +23,17 @@ public sealed partial class CardDatabase
         readonly LinkedList<(Shard Shard,byte[] Bytes)> recent=new();
         internal CardDefinition Load(Address address,string key,bool token)
         {
+            if(address.Shard==null){
+                using var stream=typeof(CardDatabase).Assembly.GetManifestResourceStream("Planeswalker.Cards."+key)
+                    ??throw new InvalidDataException("Missing custom rules: "+key);
+                using var reader=new StreamReader(stream,Encoding.UTF8);
+                var script=reader.ReadToEnd();
+                var ruleFields=script.Split('\n').Select(l=>l.TrimEnd('\r').Split(':',2)).Where(p=>p.Length==2)
+                    .Select(p=>new CardField(p[0],p[1])).ToArray();
+                using var digest=SHA256.Create();
+                var hash=BitConverter.ToString(digest.ComputeHash(Encoding.UTF8.GetBytes(script))).Replace("-","").ToLowerInvariant();
+                return new CardDefinition("mod/"+key,key,"cardsfolder","",script,hash,ruleFields);
+            }
             var node=recent.First;
             while(node!=null && node.Value.Shard!=address.Shard)node=node.Next;
             if(node==null){
@@ -119,7 +130,9 @@ public sealed partial class CardDatabase
         }
         if(mounted.Cards.Count!=(int)manifest["counts"]!["cards"]!||mounted.Tokens.Count!=(int)manifest["counts"]!["tokens"]!)
             throw new InvalidDataException("Incomplete table directory");
+        mounted.Cards.Add(IlsensineName,default);
         db.index=mounted;
         yield return mounted.Cards.Count+mounted.Tokens.Count;
     }
+    public const string IlsensineName="Ilsensine";
 }

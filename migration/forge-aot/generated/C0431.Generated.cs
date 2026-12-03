@@ -4,6 +4,9 @@ using Planeswalker.ForgeAot;
 namespace Planeswalker.ForgeAot.Generated{internal static class C431{
 internal static JClass Build(){var c=new JClass("forge/game/card/Card","forge/game/GameEntity",new string[]{"java/lang/Comparable","forge/game/IHasSVars","forge/util/ITranslatable"},33);Add0(c);Add1(c);Add2(c);Add3(c);Add4(c);Add5(c);Add6(c);Add7(c);Add8(c);Add9(c);Add10(c);Add11(c);Add12(c);Add13(c);Add14(c);Add15(c);Add16(c);Add17(c);Add18(c);Add19(c);return c;}
 private static void Add0(JClass c){
+c.Add(new JField("UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;",true,JValue.Default("Lforge/game/card/CardDamageHistory;"),null));
+c.Add(new JMethod(120012,"forge/game/card/Card","getOnlyOriginalStateForCopy","()Lforge/game/card/CardState;",16,2,2,new JHandler[]{},M120012));
+c.Add(new JMethod(120005,"forge/game/card/Card","hasSplitStates","()Z",16,3,2,new JHandler[]{},M120005));
 c.Add(new JField("game","Lforge/game/Game;",false,JValue.Default("Lforge/game/Game;"),null));
 c.Add(new JField("paperCard","Lforge/item/IPaperCard;",false,JValue.Default("Lforge/item/IPaperCard;"),null));
 c.Add(new JField("states","Ljava/util/Map;",false,JValue.Default("Ljava/util/Map;"),null));
@@ -745,22 +748,22 @@ c.Add(new JMethod(4325,"forge/game/card/Card","getPTIterable","()Ljava/lang/Iter
 c.Add(new JMethod(4326,"forge/game/card/Card","clearNewPT","()Z",17,2,1,new JHandler[]{},M4326));
 c.Add(new JMethod(4327,"forge/game/card/Card","getCurrentPower","()I",17,4,1,new JHandler[]{},M4327));
 c.Add(new JMethod(4328,"forge/game/card/Card","getUnswitchedPowerBreakdown","()Lforge/game/card/Card$StatBreakdown;",17,1,5,new JHandler[]{},M4328));
-c.Add(new JMethod(4329,"forge/game/card/Card","getUnswitchedPower","()I",17,1,1,new JHandler[]{},M4329));
+c.Add(new JMethod(4329,"forge/game/card/Card","getUnswitchedPower","()I",17,1,2,new JHandler[]{},M4329));
 c.Add(new JMethod(4330,"forge/game/card/Card","getPowerBonusFromCounters","()I",17,1,4,new JHandler[]{},M4330));
 c.Add(new JMethod(4331,"forge/game/card/Card","getNetPowerBreakdown","()Lforge/game/card/Card$StatBreakdown;",17,1,2,new JHandler[]{},M4331));
 c.Add(new JMethod(4332,"forge/game/card/Card","getNetPower","()I",17,1,2,new JHandler[]{},M4332));
 c.Add(new JMethod(4333,"forge/game/card/Card","getCurrentToughness","()I",17,4,1,new JHandler[]{},M4333));
 c.Add(new JMethod(4334,"forge/game/card/Card","getUnswitchedToughnessBreakdown","()Lforge/game/card/Card$StatBreakdown;",17,1,5,new JHandler[]{},M4334));
-c.Add(new JMethod(4335,"forge/game/card/Card","getUnswitchedToughness","()I",17,1,1,new JHandler[]{},M4335));
+c.Add(new JMethod(4335,"forge/game/card/Card","getUnswitchedToughness","()I",17,1,2,new JHandler[]{},M4335));
 c.Add(new JMethod(4336,"forge/game/card/Card","getToughnessBonusFromCounters","()I",17,1,4,new JHandler[]{},M4336));
 c.Add(new JMethod(4337,"forge/game/card/Card","getNetToughnessBreakdown","()Lforge/game/card/Card$StatBreakdown;",17,1,2,new JHandler[]{},M4337));
-c.Add(new JMethod(4338,"forge/game/card/Card","getNetToughness","()I",17,1,1,new JHandler[]{},M4338));
+c.Add(new JMethod(4338,"forge/game/card/Card","getNetToughness","()I",17,1,2,new JHandler[]{},M4338));
 c.Add(new JMethod(4339,"forge/game/card/Card","toughnessAssignsDamage","()Z",17,1,1,new JHandler[]{},M4339));
 c.Add(new JMethod(4340,"forge/game/card/Card","negateCombatAssignedDamage","()Z",17,1,1,new JHandler[]{},M4340));
 c.Add(new JMethod(4341,"forge/game/card/Card","assignNoCombatDamage","()Z",17,1,1,new JHandler[]{},M4341));
 c.Add(new JMethod(4342,"forge/game/card/Card","getNetCombatDamage","()I",17,2,2,new JHandler[]{},M4342));
-c.Add(new JMethod(4343,"forge/game/card/Card","getTempPowerBoost","()I",17,1,2,new JHandler[]{},M4343));
-c.Add(new JMethod(4344,"forge/game/card/Card","getTempToughnessBoost","()I",17,1,2,new JHandler[]{},M4344));
+c.Add(new JMethod(4343,"forge/game/card/Card","getTempPowerBoost","()I",17,4,2,new JHandler[]{},M4343));
+c.Add(new JMethod(4344,"forge/game/card/Card","getTempToughnessBoost","()I",17,4,2,new JHandler[]{},M4344));
 c.Add(new JMethod(4345,"forge/game/card/Card","addPTBoost","(IIJJ)V",1,7,5,new JHandler[]{},M4345));
 c.Add(new JMethod(4346,"forge/game/card/Card","removePTBoost","(JJ)Z",1,5,4,new JHandler[]{},M4346));
 c.Add(new JMethod(4347,"forge/game/card/Card","getPTBoostTable","()Lcom/google/common/collect/Table;",1,1,1,new JHandler[]{},M4347));
@@ -932,7 +935,7 @@ c.Add(new JMethod(4506,"forge/game/card/Card","setUnearthed","(Z)V",17,2,2,new J
 c.Add(new JMethod(4507,"forge/game/card/Card","isPhasedOut","()Z",17,1,1,new JHandler[]{},M4507));
 c.Add(new JMethod(4508,"forge/game/card/Card","isPhasedOut","(Lforge/game/player/Player;)Z",17,2,2,new JHandler[]{},M4508));
 c.Add(new JMethod(4509,"forge/game/card/Card","getPhasedOut","()Lforge/game/player/Player;",17,1,1,new JHandler[]{},M4509));
-c.Add(new JMethod(4510,"forge/game/card/Card","setPhasedOut","(Lforge/game/player/Player;)V",17,2,2,new JHandler[]{},M4510));
+c.Add(new JMethod(4510,"forge/game/card/Card","setPhasedOut","(Lforge/game/player/Player;)V",17,5,2,new JHandler[]{},M4510));
 c.Add(new JMethod(4511,"forge/game/card/Card","phase","(Z)V",17,2,3,new JHandler[]{},M4511));
 c.Add(new JMethod(4512,"forge/game/card/Card","phase","(ZZ)V",17,6,5,new JHandler[]{},M4512));
 c.Add(new JMethod(4513,"forge/game/card/Card","switchPhaseState","(Z)Z",2,6,4,new JHandler[]{},M4513));
@@ -974,7 +977,7 @@ c.Add(new JMethod(4545,"forge/game/card/Card","hasABasicLandType","()Z",17,1,1,n
 c.Add(new JMethod(4546,"forge/game/card/Card","hasANonBasicLandType","()Z",17,1,1,new JHandler[]{},M4546));
 c.Add(new JMethod(4547,"forge/game/card/Card","isUsedToPay","()Z",17,1,1,new JHandler[]{},M4547));
 c.Add(new JMethod(4548,"forge/game/card/Card","setUsedToPay","(Z)V",17,2,2,new JHandler[]{},M4548));
-c.Add(new JMethod(4549,"forge/game/card/Card","getDamageHistory","()Lforge/game/card/CardDamageHistory;",1,1,1,new JHandler[]{},M4549));
+c.Add(new JMethod(4549,"forge/game/card/Card","getDamageHistory","()Lforge/game/card/CardDamageHistory;",1,1,3,new JHandler[]{},M4549));
 c.Add(new JMethod(4550,"forge/game/card/Card","setDamageHistory","(Lforge/game/card/CardDamageHistory;)V",1,2,2,new JHandler[]{},M4550));
 c.Add(new JMethod(4551,"forge/game/card/Card","hasDealtDamageToOpponentThisTurn","()Z",17,1,8,new JHandler[]{},M4551));
 c.Add(new JMethod(4552,"forge/game/card/Card","getTotalDamageDoneBy","()I",17,1,8,new JHandler[]{},M4552));
@@ -1282,7 +1285,7 @@ c.Add(new JMethod(4838,"forge/game/card/Card","lambda$attachToEntity$1fb1dc41$1"
 c.Add(new JMethod(4839,"forge/game/card/Card","lambda$createCounterStatic$2","(Lforge/game/card/CounterType;)Lforge/game/staticability/StaticAbility;",4098,3,4,new JHandler[]{},M4839));
 c.Add(new JMethod(4840,"forge/game/card/Card","lambda$createCounterStatic$1","(Lforge/game/card/CounterType;)Lforge/game/staticability/StaticAbility;",4098,2,4,new JHandler[]{},M4840));
 c.Add(new JMethod(4841,"forge/game/card/Card","lambda$createCounterStatic$0","(Lforge/game/card/CounterType;)Lforge/game/staticability/StaticAbility;",4098,5,4,new JHandler[]{},M4841));
-c.Add(new JMethod(4842,"forge/game/card/Card","<clinit>","()V",8,0,1,new JHandler[]{},M4842));
+c.Add(new JMethod(4842,"forge/game/card/Card","<clinit>","()V",8,0,2,new JHandler[]{},M4842));
 }
 
 internal static JStep M3840(JRuntime rt,JFrame f)
@@ -1641,247 +1644,251 @@ case 646:{f.Push(f.Locals[0]);f.Pc=647;continue;}
 case 647:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createTree","()Lforge/util/collect/FSnapshotTable;","invokestatic",650);}
 case 650:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","boostPT","Lcom/google/common/collect/Table;",value);f.Pc=653;continue;}
 case 653:{f.Push(f.Locals[0]);f.Pc=654;continue;}
-case 654:{if(!rt.EnsureInitialized(f,"forge/game/card/CardDamageHistory"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardDamageHistory")));f.Pc=657;continue;}
-case 657:{f.StackOp("dup");f.Pc=658;continue;}
-case 658:{return rt.Call(f,"forge/game/card/CardDamageHistory","<init>","()V","invokespecial",661);}
-case 661:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","damageHistory","Lforge/game/card/CardDamageHistory;",value);f.Pc=664;continue;}
-case 664:{f.Push(f.Locals[0]);f.Pc=665;continue;}
-case 665:{return rt.Call(f,"com/google/common/collect/Maps","newTreeMap","()Ljava/util/TreeMap;","invokestatic",668);}
-case 668:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","assignedDamageMap","Ljava/util/Map;",value);f.Pc=671;continue;}
-case 671:{f.Push(f.Locals[0]);f.Pc=672;continue;}
-case 672:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",675);}
-case 675:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","damage","Ljava/util/Map;",value);f.Pc=678;continue;}
-case 678:{f.Push(f.Locals[0]);f.Pc=679;continue;}
-case 679:{f.Push(JValue.I(0));f.Pc=680;continue;}
-case 680:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","excessDamageThisTurnAmount","I",value);f.Pc=683;continue;}
-case 683:{f.Push(f.Locals[0]);f.Pc=684;continue;}
-case 684:{f.Push(JValue.I(0));f.Pc=685;continue;}
-case 685:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","shieldCount","I",value);f.Pc=688;continue;}
-case 688:{f.Push(f.Locals[0]);f.Pc=689;continue;}
-case 689:{return rt.Call(f,"com/google/common/collect/Maps","newTreeMap","()Ljava/util/TreeMap;","invokestatic",692);}
-case 692:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","tempControllers","Ljava/util/NavigableMap;",value);f.Pc=695;continue;}
-case 695:{f.Push(f.Locals[0]);f.Pc=696;continue;}
-case 696:{f.Push(JValue.R(rt.String("")));f.Pc=699;continue;}
-case 699:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","originalText","Ljava/lang/String;",value);f.Pc=702;continue;}
-case 702:{f.Push(f.Locals[0]);f.Pc=703;continue;}
-case 703:{f.Push(JValue.R(rt.String("")));f.Pc=706;continue;}
-case 706:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","text","Ljava/lang/String;",value);f.Pc=709;continue;}
-case 709:{f.Push(f.Locals[0]);f.Pc=710;continue;}
-case 710:{f.Push(JValue.R(rt.String("")));f.Pc=713;continue;}
-case 713:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenType","Ljava/lang/String;",value);f.Pc=716;continue;}
-case 716:{f.Push(f.Locals[0]);f.Pc=717;continue;}
-case 717:{f.Push(JValue.R(rt.String("")));f.Pc=720;continue;}
-case 720:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenType2","Ljava/lang/String;",value);f.Pc=723;continue;}
+case 654:{return rt.Call(f,"com/google/common/collect/Maps","newTreeMap","()Ljava/util/TreeMap;","invokestatic",657);}
+case 657:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","assignedDamageMap","Ljava/util/Map;",value);f.Pc=660;continue;}
+case 660:{f.Push(f.Locals[0]);f.Pc=661;continue;}
+case 661:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",664);}
+case 664:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","damage","Ljava/util/Map;",value);f.Pc=667;continue;}
+case 667:{f.Push(f.Locals[0]);f.Pc=668;continue;}
+case 668:{f.Push(JValue.I(0));f.Pc=669;continue;}
+case 669:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","excessDamageThisTurnAmount","I",value);f.Pc=672;continue;}
+case 672:{f.Push(f.Locals[0]);f.Pc=673;continue;}
+case 673:{f.Push(JValue.I(0));f.Pc=674;continue;}
+case 674:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","shieldCount","I",value);f.Pc=677;continue;}
+case 677:{f.Push(f.Locals[0]);f.Pc=678;continue;}
+case 678:{return rt.Call(f,"com/google/common/collect/Maps","newTreeMap","()Ljava/util/TreeMap;","invokestatic",681);}
+case 681:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","tempControllers","Ljava/util/NavigableMap;",value);f.Pc=684;continue;}
+case 684:{f.Push(f.Locals[0]);f.Pc=685;continue;}
+case 685:{f.Push(JValue.R(rt.String("")));f.Pc=688;continue;}
+case 688:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","originalText","Ljava/lang/String;",value);f.Pc=691;continue;}
+case 691:{f.Push(f.Locals[0]);f.Pc=692;continue;}
+case 692:{f.Push(JValue.R(rt.String("")));f.Pc=695;continue;}
+case 695:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","text","Ljava/lang/String;",value);f.Pc=698;continue;}
+case 698:{f.Push(f.Locals[0]);f.Pc=699;continue;}
+case 699:{f.Push(JValue.R(rt.String("")));f.Pc=702;continue;}
+case 702:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenType","Ljava/lang/String;",value);f.Pc=705;continue;}
+case 705:{f.Push(f.Locals[0]);f.Pc=706;continue;}
+case 706:{f.Push(JValue.R(rt.String("")));f.Pc=709;continue;}
+case 709:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenType2","Ljava/lang/String;",value);f.Pc=712;continue;}
+case 712:{f.Push(f.Locals[0]);f.Pc=713;continue;}
+case 713:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=716;continue;}
+case 716:{f.StackOp("dup");f.Pc=717;continue;}
+case 717:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",720);}
+case 720:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","notedTypes","Ljava/util/List;",value);f.Pc=723;continue;}
 case 723:{f.Push(f.Locals[0]);f.Pc=724;continue;}
 case 724:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=727;continue;}
 case 727:{f.StackOp("dup");f.Pc=728;continue;}
 case 728:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",731);}
-case 731:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","notedTypes","Ljava/util/List;",value);f.Pc=734;continue;}
+case 731:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenName","Ljava/util/List;",value);f.Pc=734;continue;}
 case 734:{f.Push(f.Locals[0]);f.Pc=735;continue;}
-case 735:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=738;continue;}
-case 738:{f.StackOp("dup");f.Pc=739;continue;}
-case 739:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",742);}
-case 742:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenName","Ljava/util/List;",value);f.Pc=745;continue;}
-case 745:{f.Push(f.Locals[0]);f.Pc=746;continue;}
-case 746:{f.Push(JValue.R(null));f.Pc=747;continue;}
-case 747:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenEvenOdd","Lforge/game/EvenOdd;",value);f.Pc=750;continue;}
-case 750:{f.Push(f.Locals[0]);f.Pc=751;continue;}
-case 751:{f.Push(JValue.R(null));f.Pc=752;continue;}
-case 752:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenDirection","Lforge/game/Direction;",value);f.Pc=755;continue;}
-case 755:{f.Push(f.Locals[0]);f.Pc=756;continue;}
-case 756:{f.Push(JValue.R(rt.String("")));f.Pc=759;continue;}
-case 759:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenMode","Ljava/lang/String;",value);f.Pc=762;continue;}
-case 762:{f.Push(f.Locals[0]);f.Pc=763;continue;}
-case 763:{f.Push(JValue.R(null));f.Pc=764;continue;}
-case 764:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","currentRoom","Ljava/lang/String;",value);f.Pc=767;continue;}
-case 767:{f.Push(f.Locals[0]);f.Pc=768;continue;}
-case 768:{f.Push(JValue.R(null));f.Pc=769;continue;}
-case 769:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","sector","Ljava/lang/String;",value);f.Pc=772;continue;}
-case 772:{f.Push(f.Locals[0]);f.Pc=773;continue;}
-case 773:{f.Push(JValue.R(null));f.Pc=774;continue;}
-case 774:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenSector","Ljava/lang/String;",value);f.Pc=777;continue;}
-case 777:{f.Push(f.Locals[0]);f.Pc=778;continue;}
-case 778:{f.Push(JValue.I(0));f.Pc=779;continue;}
-case 779:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","sprocket","I",value);f.Pc=782;continue;}
-case 782:{f.Push(f.Locals[0]);f.Pc=783;continue;}
-case 783:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",786);}
-case 786:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenMap","Ljava/util/Map;",value);f.Pc=789;continue;}
-case 789:{f.Push(f.Locals[0]);f.Pc=790;continue;}
-case 790:{return rt.Call(f,"com/google/common/collect/Maps","newTreeMap","()Ljava/util/TreeMap;","invokestatic",793);}
-case 793:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","goad","Ljava/util/Map;",value);f.Pc=796;continue;}
-case 796:{f.Push(f.Locals[0]);f.Pc=797;continue;}
-case 797:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",800);}
-case 800:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","leavePlayCommandList","Ljava/util/List;",value);f.Pc=803;continue;}
-case 803:{f.Push(f.Locals[0]);f.Pc=804;continue;}
-case 804:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",807);}
-case 807:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","untapCommandList","Ljava/util/List;",value);f.Pc=810;continue;}
-case 810:{f.Push(f.Locals[0]);f.Pc=811;continue;}
-case 811:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",814);}
-case 814:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","changeControllerCommandList","Ljava/util/List;",value);f.Pc=817;continue;}
-case 817:{f.Push(f.Locals[0]);f.Pc=818;continue;}
-case 818:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",821);}
-case 821:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","unattachCommandList","Ljava/util/List;",value);f.Pc=824;continue;}
-case 824:{f.Push(f.Locals[0]);f.Pc=825;continue;}
-case 825:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",828);}
-case 828:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","faceupCommandList","Ljava/util/List;",value);f.Pc=831;continue;}
-case 831:{f.Push(f.Locals[0]);f.Pc=832;continue;}
-case 832:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",835);}
-case 835:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","facedownCommandList","Ljava/util/List;",value);f.Pc=838;continue;}
-case 838:{f.Push(f.Locals[0]);f.Pc=839;continue;}
-case 839:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",842);}
-case 842:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","phaseOutCommandList","Ljava/util/List;",value);f.Pc=845;continue;}
-case 845:{f.Push(f.Locals[0]);f.Pc=846;continue;}
-case 846:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",849);}
-case 849:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","staticCommandList","Ljava/util/List;",value);f.Pc=852;continue;}
-case 852:{f.Push(f.Locals[0]);f.Pc=853;continue;}
-case 853:{f.Push(JValue.I(-1));f.Pc=854;continue;}
-case 854:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","lkiCMC","I",value);f.Pc=857;continue;}
-case 857:{f.Push(f.Locals[0]);f.Pc=858;continue;}
-case 858:{f.Push(JValue.I(1));f.Pc=859;continue;}
-case 859:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","renderForUi","Z",value);f.Pc=862;continue;}
-case 862:{f.Push(f.Locals[0]);f.Pc=863;continue;}
-case 863:{f.Push(JValue.R(null));f.Pc=864;continue;}
-case 864:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","overlayText","Ljava/lang/String;",value);f.Pc=867;continue;}
+case 735:{f.Push(JValue.R(null));f.Pc=736;continue;}
+case 736:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenEvenOdd","Lforge/game/EvenOdd;",value);f.Pc=739;continue;}
+case 739:{f.Push(f.Locals[0]);f.Pc=740;continue;}
+case 740:{f.Push(JValue.R(null));f.Pc=741;continue;}
+case 741:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenDirection","Lforge/game/Direction;",value);f.Pc=744;continue;}
+case 744:{f.Push(f.Locals[0]);f.Pc=745;continue;}
+case 745:{f.Push(JValue.R(rt.String("")));f.Pc=748;continue;}
+case 748:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenMode","Ljava/lang/String;",value);f.Pc=751;continue;}
+case 751:{f.Push(f.Locals[0]);f.Pc=752;continue;}
+case 752:{f.Push(JValue.R(null));f.Pc=753;continue;}
+case 753:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","currentRoom","Ljava/lang/String;",value);f.Pc=756;continue;}
+case 756:{f.Push(f.Locals[0]);f.Pc=757;continue;}
+case 757:{f.Push(JValue.R(null));f.Pc=758;continue;}
+case 758:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","sector","Ljava/lang/String;",value);f.Pc=761;continue;}
+case 761:{f.Push(f.Locals[0]);f.Pc=762;continue;}
+case 762:{f.Push(JValue.R(null));f.Pc=763;continue;}
+case 763:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenSector","Ljava/lang/String;",value);f.Pc=766;continue;}
+case 766:{f.Push(f.Locals[0]);f.Pc=767;continue;}
+case 767:{f.Push(JValue.I(0));f.Pc=768;continue;}
+case 768:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","sprocket","I",value);f.Pc=771;continue;}
+case 771:{f.Push(f.Locals[0]);f.Pc=772;continue;}
+case 772:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",775);}
+case 775:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenMap","Ljava/util/Map;",value);f.Pc=778;continue;}
+case 778:{f.Push(f.Locals[0]);f.Pc=779;continue;}
+case 779:{return rt.Call(f,"com/google/common/collect/Maps","newTreeMap","()Ljava/util/TreeMap;","invokestatic",782);}
+case 782:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","goad","Ljava/util/Map;",value);f.Pc=785;continue;}
+case 785:{f.Push(f.Locals[0]);f.Pc=786;continue;}
+case 786:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",789);}
+case 789:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","leavePlayCommandList","Ljava/util/List;",value);f.Pc=792;continue;}
+case 792:{f.Push(f.Locals[0]);f.Pc=793;continue;}
+case 793:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",796);}
+case 796:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","untapCommandList","Ljava/util/List;",value);f.Pc=799;continue;}
+case 799:{f.Push(f.Locals[0]);f.Pc=800;continue;}
+case 800:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",803);}
+case 803:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","changeControllerCommandList","Ljava/util/List;",value);f.Pc=806;continue;}
+case 806:{f.Push(f.Locals[0]);f.Pc=807;continue;}
+case 807:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",810);}
+case 810:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","unattachCommandList","Ljava/util/List;",value);f.Pc=813;continue;}
+case 813:{f.Push(f.Locals[0]);f.Pc=814;continue;}
+case 814:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",817);}
+case 817:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","faceupCommandList","Ljava/util/List;",value);f.Pc=820;continue;}
+case 820:{f.Push(f.Locals[0]);f.Pc=821;continue;}
+case 821:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",824);}
+case 824:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","facedownCommandList","Ljava/util/List;",value);f.Pc=827;continue;}
+case 827:{f.Push(f.Locals[0]);f.Pc=828;continue;}
+case 828:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",831);}
+case 831:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","phaseOutCommandList","Ljava/util/List;",value);f.Pc=834;continue;}
+case 834:{f.Push(f.Locals[0]);f.Pc=835;continue;}
+case 835:{return rt.Call(f,"com/google/common/collect/Lists","newArrayList","()Ljava/util/ArrayList;","invokestatic",838);}
+case 838:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","staticCommandList","Ljava/util/List;",value);f.Pc=841;continue;}
+case 841:{f.Push(f.Locals[0]);f.Pc=842;continue;}
+case 842:{f.Push(JValue.I(-1));f.Pc=843;continue;}
+case 843:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","lkiCMC","I",value);f.Pc=846;continue;}
+case 846:{f.Push(f.Locals[0]);f.Pc=847;continue;}
+case 847:{f.Push(JValue.I(1));f.Pc=848;continue;}
+case 848:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","renderForUi","Z",value);f.Pc=851;continue;}
+case 851:{f.Push(f.Locals[0]);f.Pc=852;continue;}
+case 852:{f.Push(JValue.R(null));f.Pc=853;continue;}
+case 853:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","overlayText","Ljava/lang/String;",value);f.Pc=856;continue;}
+case 856:{f.Push(f.Locals[0]);f.Pc=857;continue;}
+case 857:{if(!rt.EnsureInitialized(f,"forge/game/card/ActivationTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/ActivationTable")));f.Pc=860;continue;}
+case 860:{f.StackOp("dup");f.Pc=861;continue;}
+case 861:{return rt.Call(f,"forge/game/card/ActivationTable","<init>","()V","invokespecial",864);}
+case 864:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","numberTurnActivations","Lforge/game/card/ActivationTable;",value);f.Pc=867;continue;}
 case 867:{f.Push(f.Locals[0]);f.Pc=868;continue;}
 case 868:{if(!rt.EnsureInitialized(f,"forge/game/card/ActivationTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/ActivationTable")));f.Pc=871;continue;}
 case 871:{f.StackOp("dup");f.Pc=872;continue;}
 case 872:{return rt.Call(f,"forge/game/card/ActivationTable","<init>","()V","invokespecial",875);}
-case 875:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","numberTurnActivations","Lforge/game/card/ActivationTable;",value);f.Pc=878;continue;}
+case 875:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","numberGameActivations","Lforge/game/card/ActivationTable;",value);f.Pc=878;continue;}
 case 878:{f.Push(f.Locals[0]);f.Pc=879;continue;}
 case 879:{if(!rt.EnsureInitialized(f,"forge/game/card/ActivationTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/ActivationTable")));f.Pc=882;continue;}
 case 882:{f.StackOp("dup");f.Pc=883;continue;}
 case 883:{return rt.Call(f,"forge/game/card/ActivationTable","<init>","()V","invokespecial",886);}
-case 886:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","numberGameActivations","Lforge/game/card/ActivationTable;",value);f.Pc=889;continue;}
+case 886:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","numberAbilityResolved","Lforge/game/card/ActivationTable;",value);f.Pc=889;continue;}
 case 889:{f.Push(f.Locals[0]);f.Pc=890;continue;}
-case 890:{if(!rt.EnsureInitialized(f,"forge/game/card/ActivationTable"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/ActivationTable")));f.Pc=893;continue;}
-case 893:{f.StackOp("dup");f.Pc=894;continue;}
-case 894:{return rt.Call(f,"forge/game/card/ActivationTable","<init>","()V","invokespecial",897);}
-case 897:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","numberAbilityResolved","Lforge/game/card/ActivationTable;",value);f.Pc=900;continue;}
-case 900:{f.Push(f.Locals[0]);f.Pc=901;continue;}
-case 901:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",904);}
-case 904:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesTurn","Ljava/util/Map;",value);f.Pc=907;continue;}
-case 907:{f.Push(f.Locals[0]);f.Pc=908;continue;}
-case 908:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",911);}
-case 911:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesGame","Ljava/util/Map;",value);f.Pc=914;continue;}
-case 914:{f.Push(f.Locals[0]);f.Pc=915;continue;}
-case 915:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",918);}
-case 918:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourCombat","Ljava/util/Map;",value);f.Pc=921;continue;}
-case 921:{f.Push(f.Locals[0]);f.Pc=922;continue;}
-case 922:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",925);}
-case 925:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourLastCombat","Ljava/util/Map;",value);f.Pc=928;continue;}
-case 928:{f.Push(f.Locals[0]);f.Pc=929;continue;}
-case 929:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",932);}
-case 932:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesTurnStatic","Lcom/google/common/collect/Table;",value);f.Pc=935;continue;}
-case 935:{f.Push(f.Locals[0]);f.Pc=936;continue;}
-case 936:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",939);}
-case 939:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesGameStatic","Lcom/google/common/collect/Table;",value);f.Pc=942;continue;}
-case 942:{f.Push(f.Locals[0]);f.Pc=943;continue;}
-case 943:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",946);}
-case 946:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourCombatStatic","Lcom/google/common/collect/Table;",value);f.Pc=949;continue;}
-case 949:{f.Push(f.Locals[0]);f.Pc=950;continue;}
-case 950:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",953);}
-case 953:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourLastCombatStatic","Lcom/google/common/collect/Table;",value);f.Pc=956;continue;}
-case 956:{f.Push(f.Locals[0]);f.Pc=957;continue;}
-case 957:{f.Push(JValue.R(null));f.Pc=958;continue;}
-case 958:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","shieldCounterReplaceDamage","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=961;continue;}
-case 961:{f.Push(f.Locals[0]);f.Pc=962;continue;}
-case 962:{f.Push(JValue.R(null));f.Pc=963;continue;}
-case 963:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","shieldCounterReplaceDestroy","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=966;continue;}
-case 966:{f.Push(f.Locals[0]);f.Pc=967;continue;}
-case 967:{f.Push(JValue.R(null));f.Pc=968;continue;}
-case 968:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","stunCounterReplaceUntap","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=971;continue;}
-case 971:{f.Push(f.Locals[0]);f.Pc=972;continue;}
-case 972:{f.Push(JValue.R(null));f.Pc=973;continue;}
-case 973:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","finalityCounterReplaceDying","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=976;continue;}
-case 976:{f.Push(f.Locals[0]);f.Pc=977;continue;}
-case 977:{f.Push(JValue.I(0));f.Pc=978;continue;}
-case 978:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","intensity","I",value);f.Pc=981;continue;}
+case 890:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",893);}
+case 893:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesTurn","Ljava/util/Map;",value);f.Pc=896;continue;}
+case 896:{f.Push(f.Locals[0]);f.Pc=897;continue;}
+case 897:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",900);}
+case 900:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesGame","Ljava/util/Map;",value);f.Pc=903;continue;}
+case 903:{f.Push(f.Locals[0]);f.Pc=904;continue;}
+case 904:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",907);}
+case 907:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourCombat","Ljava/util/Map;",value);f.Pc=910;continue;}
+case 910:{f.Push(f.Locals[0]);f.Pc=911;continue;}
+case 911:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",914);}
+case 914:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourLastCombat","Ljava/util/Map;",value);f.Pc=917;continue;}
+case 917:{f.Push(f.Locals[0]);f.Pc=918;continue;}
+case 918:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",921);}
+case 921:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesTurnStatic","Lcom/google/common/collect/Table;",value);f.Pc=924;continue;}
+case 924:{f.Push(f.Locals[0]);f.Pc=925;continue;}
+case 925:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",928);}
+case 928:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesGameStatic","Lcom/google/common/collect/Table;",value);f.Pc=931;continue;}
+case 931:{f.Push(f.Locals[0]);f.Pc=932;continue;}
+case 932:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",935);}
+case 935:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourCombatStatic","Lcom/google/common/collect/Table;",value);f.Pc=938;continue;}
+case 938:{f.Push(f.Locals[0]);f.Pc=939;continue;}
+case 939:{return rt.Call(f,"forge/util/collect/FSnapshotTable","createHash","()Lforge/util/collect/FSnapshotTable;","invokestatic",942);}
+case 942:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","chosenModesYourLastCombatStatic","Lcom/google/common/collect/Table;",value);f.Pc=945;continue;}
+case 945:{f.Push(f.Locals[0]);f.Pc=946;continue;}
+case 946:{f.Push(JValue.R(null));f.Pc=947;continue;}
+case 947:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","shieldCounterReplaceDamage","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=950;continue;}
+case 950:{f.Push(f.Locals[0]);f.Pc=951;continue;}
+case 951:{f.Push(JValue.R(null));f.Pc=952;continue;}
+case 952:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","shieldCounterReplaceDestroy","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=955;continue;}
+case 955:{f.Push(f.Locals[0]);f.Pc=956;continue;}
+case 956:{f.Push(JValue.R(null));f.Pc=957;continue;}
+case 957:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","stunCounterReplaceUntap","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=960;continue;}
+case 960:{f.Push(f.Locals[0]);f.Pc=961;continue;}
+case 961:{f.Push(JValue.R(null));f.Pc=962;continue;}
+case 962:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","finalityCounterReplaceDying","Lforge/game/replacement/ReplacementEffect;",value);f.Pc=965;continue;}
+case 965:{f.Push(f.Locals[0]);f.Pc=966;continue;}
+case 966:{f.Push(JValue.I(0));f.Pc=967;continue;}
+case 967:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","intensity","I",value);f.Pc=970;continue;}
+case 970:{f.Push(f.Locals[0]);f.Pc=971;continue;}
+case 971:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=974;continue;}
+case 974:{f.StackOp("dup");f.Pc=975;continue;}
+case 975:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",978);}
+case 978:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","stickers","Ljava/util/List;",value);f.Pc=981;continue;}
 case 981:{f.Push(f.Locals[0]);f.Pc=982;continue;}
 case 982:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=985;continue;}
 case 985:{f.StackOp("dup");f.Pc=986;continue;}
 case 986:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",989);}
-case 989:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","stickers","Ljava/util/List;",value);f.Pc=992;continue;}
+case 989:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","perpetual","Ljava/util/List;",value);f.Pc=992;continue;}
 case 992:{f.Push(f.Locals[0]);f.Pc=993;continue;}
-case 993:{if(!rt.EnsureInitialized(f,"java/util/ArrayList"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("java/util/ArrayList")));f.Pc=996;continue;}
-case 996:{f.StackOp("dup");f.Pc=997;continue;}
-case 997:{return rt.Call(f,"java/util/ArrayList","<init>","()V","invokespecial",1000);}
-case 1000:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","perpetual","Ljava/util/List;",value);f.Pc=1003;continue;}
-case 1003:{f.Push(f.Locals[0]);f.Pc=1004;continue;}
-case 1004:{f.Push(f.Locals[3]);f.Pc=1005;continue;}
-case 1005:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","game","Lforge/game/Game;",value);f.Pc=1008;continue;}
-case 1008:{f.Push(f.Locals[0]);f.Pc=1009;continue;}
-case 1009:{f.Push(f.Locals[2]);f.Pc=1010;continue;}
-case 1010:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;",value);f.Pc=1013;continue;}
-case 1013:{f.Push(f.Locals[0]);f.Pc=1014;continue;}
-case 1014:{f.Push(f.Locals[5]);f.Pc=1016;continue;}
-case 1016:{f.Pc=f.Pop().Int!=0?1030:1019;continue;}
-case 1019:{f.Push(f.Locals[3]);f.Pc=1020;continue;}
-case 1020:{f.Pc=f.Pop().Reference==null?1043:1023;continue;}
-case 1023:{f.Push(f.Locals[3]);f.Pc=1024;continue;}
-case 1024:{return rt.Call(f,"forge/game/Game","isNoGUIUser","()Z","invokevirtual",1027);}
-case 1027:{f.Pc=f.Pop().Int==0?1043:1030;continue;}
-case 1030:{if(!rt.EnsureInitialized(f,"forge/game/card/DummyCardView"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/DummyCardView")));f.Pc=1033;continue;}
-case 1033:{f.StackOp("dup");f.Pc=1034;continue;}
-case 1034:{f.Push(f.Locals[1]);f.Pc=1035;continue;}
-case 1035:{f.Push(f.Locals[4]);f.Pc=1037;continue;}
-case 1037:{return rt.Call(f,"forge/game/card/DummyCardView","<init>","(ILforge/trackable/Tracker;)V","invokespecial",1040);}
-case 1040:{f.Pc=1053;continue;}
-case 1043:{if(!rt.EnsureInitialized(f,"forge/game/card/CardView"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardView")));f.Pc=1046;continue;}
-case 1046:{f.StackOp("dup");f.Pc=1047;continue;}
-case 1047:{f.Push(f.Locals[1]);f.Pc=1048;continue;}
-case 1048:{f.Push(f.Locals[4]);f.Pc=1050;continue;}
-case 1050:{return rt.Call(f,"forge/game/card/CardView","<init>","(ILforge/trackable/Tracker;)V","invokespecial",1053);}
-case 1053:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;",value);f.Pc=1056;continue;}
-case 1056:{f.Push(f.Locals[0]);f.Pc=1057;continue;}
-case 1057:{if(!rt.EnsureInitialized(f,"forge/game/card/CardState"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardState")));f.Pc=1060;continue;}
-case 1060:{f.StackOp("dup");f.Pc=1061;continue;}
-case 1061:{f.Push(f.Locals[0]);f.Pc=1062;continue;}
-case 1062:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1065;continue;}
-case 1065:{return rt.Call(f,"forge/game/card/CardView","getCurrentState","()Lforge/game/card/CardView$CardStateView;","invokevirtual",1068);}
-case 1068:{f.Push(f.Locals[0]);f.Pc=1069;continue;}
-case 1069:{return rt.Call(f,"forge/game/card/CardState","<init>","(Lforge/game/card/CardView$CardStateView;Lforge/game/card/Card;)V","invokespecial",1072);}
-case 1072:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","currentState","Lforge/game/card/CardState;",value);f.Pc=1075;continue;}
-case 1075:{f.Push(f.Locals[0]);f.Pc=1076;continue;}
-case 1076:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","states","Ljava/util/Map;"));f.Pc=1079;continue;}
-case 1079:{if(!rt.StaticReady(f,"forge/card/CardStateName","Original","Lforge/card/CardStateName;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardStateName","Original","Lforge/card/CardStateName;"));f.Pc=1082;continue;}
-case 1082:{f.Push(f.Locals[0]);f.Pc=1083;continue;}
-case 1083:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","currentState","Lforge/game/card/CardState;"));f.Pc=1086;continue;}
-case 1086:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",1091);}
-case 1091:{f.StackOp("pop");f.Pc=1092;continue;}
-case 1092:{f.Push(f.Locals[0]);f.Pc=1093;continue;}
-case 1093:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1096;continue;}
-case 1096:{f.Push(f.Locals[0]);f.Pc=1097;continue;}
-case 1097:{return rt.Call(f,"forge/game/card/CardView","updateChangedColorWords","(Lforge/game/card/Card;)V","invokevirtual",1100);}
-case 1100:{f.Push(f.Locals[0]);f.Pc=1101;continue;}
-case 1101:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1104;continue;}
-case 1104:{f.Push(f.Locals[0]);f.Pc=1105;continue;}
-case 1105:{return rt.Call(f,"forge/game/card/CardView","updateChangedTypes","(Lforge/game/card/Card;)V","invokevirtual",1108);}
-case 1108:{f.Push(f.Locals[0]);f.Pc=1109;continue;}
-case 1109:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1112;continue;}
-case 1112:{f.Push(f.Locals[0]);f.Pc=1113;continue;}
-case 1113:{return rt.Call(f,"forge/game/card/CardView","updateSickness","(Lforge/game/card/Card;)V","invokevirtual",1116);}
-case 1116:{f.Push(f.Locals[0]);f.Pc=1117;continue;}
-case 1117:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1120;continue;}
-case 1120:{f.Push(f.Locals[0]);f.Pc=1121;continue;}
-case 1121:{return rt.Call(f,"forge/game/card/CardView","updateClassLevel","(Lforge/game/card/Card;)V","invokevirtual",1124);}
-case 1124:{f.Push(f.Locals[0]);f.Pc=1125;continue;}
-case 1125:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1128;continue;}
-case 1128:{f.Push(f.Locals[0]);f.Pc=1129;continue;}
-case 1129:{return rt.Call(f,"forge/game/card/CardView","updateDraftAction","(Lforge/game/card/Card;)V","invokevirtual",1132);}
-case 1132:{f.Push(f.Locals[0]);f.Pc=1133;continue;}
-case 1133:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;"));f.Pc=1136;continue;}
-case 1136:{f.Pc=f.Pop().Reference==null?1165:1139;continue;}
+case 993:{f.Push(f.Locals[5]);f.Pc=995;continue;}
+case 995:{f.Pc=f.Pop().Int==0?1004:998;continue;}
+case 998:{if(!rt.StaticReady(f,"forge/game/card/Card","UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/card/Card","UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;"));f.Pc=1001;continue;}
+case 1001:{f.Pc=1011;continue;}
+case 1004:{if(!rt.EnsureInitialized(f,"forge/game/card/CardDamageHistory"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardDamageHistory")));f.Pc=1007;continue;}
+case 1007:{f.StackOp("dup");f.Pc=1008;continue;}
+case 1008:{return rt.Call(f,"forge/game/card/CardDamageHistory","<init>","()V","invokespecial",1011);}
+case 1011:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","damageHistory","Lforge/game/card/CardDamageHistory;",value);f.Pc=1014;continue;}
+case 1014:{f.Push(f.Locals[0]);f.Pc=1015;continue;}
+case 1015:{f.Push(f.Locals[3]);f.Pc=1016;continue;}
+case 1016:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","game","Lforge/game/Game;",value);f.Pc=1019;continue;}
+case 1019:{f.Push(f.Locals[0]);f.Pc=1020;continue;}
+case 1020:{f.Push(f.Locals[2]);f.Pc=1021;continue;}
+case 1021:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;",value);f.Pc=1024;continue;}
+case 1024:{f.Push(f.Locals[0]);f.Pc=1025;continue;}
+case 1025:{f.Push(f.Locals[5]);f.Pc=1027;continue;}
+case 1027:{f.Pc=f.Pop().Int!=0?1041:1030;continue;}
+case 1030:{f.Push(f.Locals[3]);f.Pc=1031;continue;}
+case 1031:{f.Pc=f.Pop().Reference==null?1054:1034;continue;}
+case 1034:{f.Push(f.Locals[3]);f.Pc=1035;continue;}
+case 1035:{return rt.Call(f,"forge/game/Game","isNoGUIUser","()Z","invokevirtual",1038);}
+case 1038:{f.Pc=f.Pop().Int==0?1054:1041;continue;}
+case 1041:{if(!rt.EnsureInitialized(f,"forge/game/card/DummyCardView"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/DummyCardView")));f.Pc=1044;continue;}
+case 1044:{f.StackOp("dup");f.Pc=1045;continue;}
+case 1045:{f.Push(f.Locals[1]);f.Pc=1046;continue;}
+case 1046:{f.Push(f.Locals[4]);f.Pc=1048;continue;}
+case 1048:{return rt.Call(f,"forge/game/card/DummyCardView","<init>","(ILforge/trackable/Tracker;)V","invokespecial",1051);}
+case 1051:{f.Pc=1064;continue;}
+case 1054:{if(!rt.EnsureInitialized(f,"forge/game/card/CardView"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardView")));f.Pc=1057;continue;}
+case 1057:{f.StackOp("dup");f.Pc=1058;continue;}
+case 1058:{f.Push(f.Locals[1]);f.Pc=1059;continue;}
+case 1059:{f.Push(f.Locals[4]);f.Pc=1061;continue;}
+case 1061:{return rt.Call(f,"forge/game/card/CardView","<init>","(ILforge/trackable/Tracker;)V","invokespecial",1064);}
+case 1064:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;",value);f.Pc=1067;continue;}
+case 1067:{f.Push(f.Locals[0]);f.Pc=1068;continue;}
+case 1068:{if(!rt.EnsureInitialized(f,"forge/game/card/CardState"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardState")));f.Pc=1071;continue;}
+case 1071:{f.StackOp("dup");f.Pc=1072;continue;}
+case 1072:{f.Push(f.Locals[0]);f.Pc=1073;continue;}
+case 1073:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1076;continue;}
+case 1076:{return rt.Call(f,"forge/game/card/CardView","getCurrentState","()Lforge/game/card/CardView$CardStateView;","invokevirtual",1079);}
+case 1079:{f.Push(f.Locals[0]);f.Pc=1080;continue;}
+case 1080:{return rt.Call(f,"forge/game/card/CardState","<init>","(Lforge/game/card/CardView$CardStateView;Lforge/game/card/Card;)V","invokespecial",1083);}
+case 1083:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","currentState","Lforge/game/card/CardState;",value);f.Pc=1086;continue;}
+case 1086:{f.Push(f.Locals[0]);f.Pc=1087;continue;}
+case 1087:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","states","Ljava/util/Map;"));f.Pc=1090;continue;}
+case 1090:{if(!rt.StaticReady(f,"forge/card/CardStateName","Original","Lforge/card/CardStateName;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardStateName","Original","Lforge/card/CardStateName;"));f.Pc=1093;continue;}
+case 1093:{f.Push(f.Locals[0]);f.Pc=1094;continue;}
+case 1094:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","currentState","Lforge/game/card/CardState;"));f.Pc=1097;continue;}
+case 1097:{return rt.Call(f,"java/util/Map","put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",1102);}
+case 1102:{f.StackOp("pop");f.Pc=1103;continue;}
+case 1103:{f.Push(f.Locals[0]);f.Pc=1104;continue;}
+case 1104:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1107;continue;}
+case 1107:{f.Push(f.Locals[0]);f.Pc=1108;continue;}
+case 1108:{return rt.Call(f,"forge/game/card/CardView","updateChangedColorWords","(Lforge/game/card/Card;)V","invokevirtual",1111);}
+case 1111:{f.Push(f.Locals[0]);f.Pc=1112;continue;}
+case 1112:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1115;continue;}
+case 1115:{f.Push(f.Locals[0]);f.Pc=1116;continue;}
+case 1116:{return rt.Call(f,"forge/game/card/CardView","updateChangedTypes","(Lforge/game/card/Card;)V","invokevirtual",1119);}
+case 1119:{f.Push(f.Locals[0]);f.Pc=1120;continue;}
+case 1120:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1123;continue;}
+case 1123:{f.Push(f.Locals[0]);f.Pc=1124;continue;}
+case 1124:{return rt.Call(f,"forge/game/card/CardView","updateSickness","(Lforge/game/card/Card;)V","invokevirtual",1127);}
+case 1127:{f.Push(f.Locals[0]);f.Pc=1128;continue;}
+case 1128:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1131;continue;}
+case 1131:{f.Push(f.Locals[0]);f.Pc=1132;continue;}
+case 1132:{return rt.Call(f,"forge/game/card/CardView","updateClassLevel","(Lforge/game/card/Card;)V","invokevirtual",1135);}
+case 1135:{f.Push(f.Locals[0]);f.Pc=1136;continue;}
+case 1136:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=1139;continue;}
 case 1139:{f.Push(f.Locals[0]);f.Pc=1140;continue;}
-case 1140:{f.Push(f.Locals[0]);f.Pc=1141;continue;}
-case 1141:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;"));f.Pc=1144;continue;}
-case 1144:{return rt.Call(f,"forge/item/IPaperCard","getMarkedColors","()Lforge/card/ColorSet;","invokeinterface",1149);}
-case 1149:{return rt.Call(f,"forge/game/card/Card","setMarkedColors","(Lforge/card/ColorSet;)V","invokevirtual",1152);}
-case 1152:{f.Push(f.Locals[0]);f.Pc=1153;continue;}
-case 1153:{f.Push(f.Locals[0]);f.Pc=1154;continue;}
-case 1154:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;"));f.Pc=1157;continue;}
-case 1157:{return rt.Call(f,"forge/item/IPaperCard","isFoil","()Z","invokeinterface",1162);}
-case 1162:{return rt.Call(f,"forge/game/card/Card","setPaperFoil","(Z)V","invokevirtual",1165);}
-case 1165:{return JStep.ReturnVoid;}
+case 1140:{return rt.Call(f,"forge/game/card/CardView","updateDraftAction","(Lforge/game/card/Card;)V","invokevirtual",1143);}
+case 1143:{f.Push(f.Locals[0]);f.Pc=1144;continue;}
+case 1144:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;"));f.Pc=1147;continue;}
+case 1147:{f.Pc=f.Pop().Reference==null?1176:1150;continue;}
+case 1150:{f.Push(f.Locals[0]);f.Pc=1151;continue;}
+case 1151:{f.Push(f.Locals[0]);f.Pc=1152;continue;}
+case 1152:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;"));f.Pc=1155;continue;}
+case 1155:{return rt.Call(f,"forge/item/IPaperCard","getMarkedColors","()Lforge/card/ColorSet;","invokeinterface",1160);}
+case 1160:{return rt.Call(f,"forge/game/card/Card","setMarkedColors","(Lforge/card/ColorSet;)V","invokevirtual",1163);}
+case 1163:{f.Push(f.Locals[0]);f.Pc=1164;continue;}
+case 1164:{f.Push(f.Locals[0]);f.Pc=1165;continue;}
+case 1165:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","paperCard","Lforge/item/IPaperCard;"));f.Pc=1168;continue;}
+case 1168:{return rt.Call(f,"forge/item/IPaperCard","isFoil","()Z","invokeinterface",1173);}
+case 1173:{return rt.Call(f,"forge/game/card/Card","setPaperFoil","(Z)V","invokevirtual",1176);}
+case 1176:{return JStep.ReturnVoid;}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15376,27 +15383,41 @@ case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
 case 1:{return rt.Call(f,"forge/game/card/Card","getBasePower","()I","invokevirtual",4);}
 case 4:{f.Locals[1]=f.Pop();f.Pc=5;continue;}
 case 5:{f.Push(f.Locals[0]);f.Pc=6;continue;}
-case 6:{return rt.Call(f,"forge/game/card/Card","getPTIterable","()Ljava/lang/Iterable;","invokevirtual",9);}
-case 9:{return rt.Call(f,"java/lang/Iterable","iterator","()Ljava/util/Iterator;","invokeinterface",14);}
-case 14:{f.Locals[2]=f.Pop();f.Pc=15;continue;}
-case 15:{f.Push(f.Locals[2]);f.Pc=16;continue;}
-case 16:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",21);}
-case 21:{f.Pc=f.Pop().Int==0?55:24;continue;}
-case 24:{f.Push(f.Locals[2]);f.Pc=25;continue;}
-case 25:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",30);}
-case 30:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"org/apache/commons/lang3/tuple/Pair"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=33;continue;}
-case 33:{f.Locals[3]=f.Pop();f.Pc=34;continue;}
-case 34:{f.Push(f.Locals[3]);f.Pc=35;continue;}
-case 35:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getLeft","()Ljava/lang/Object;","invokevirtual",38);}
-case 38:{f.Pc=f.Pop().Reference==null?52:41;continue;}
-case 41:{f.Push(f.Locals[3]);f.Pc=42;continue;}
-case 42:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getLeft","()Ljava/lang/Object;","invokevirtual",45);}
-case 45:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"java/lang/Integer"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=48;continue;}
-case 48:{return rt.Call(f,"java/lang/Integer","intValue","()I","invokevirtual",51);}
-case 51:{f.Locals[1]=f.Pop();f.Pc=52;continue;}
-case 52:{f.Pc=15;continue;}
-case 55:{f.Push(f.Locals[1]);f.Pc=56;continue;}
-case 56:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 6:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","newPTText","Lcom/google/common/collect/Table;"));f.Pc=9;continue;}
+case 9:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",14);}
+case 14:{f.Pc=f.Pop().Int==0?43:17;continue;}
+case 17:{f.Push(f.Locals[0]);f.Pc=18;continue;}
+case 18:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","newPTCharacterDefining","Lcom/google/common/collect/Table;"));f.Pc=21;continue;}
+case 21:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",26);}
+case 26:{f.Pc=f.Pop().Int==0?43:29;continue;}
+case 29:{f.Push(f.Locals[0]);f.Pc=30;continue;}
+case 30:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","newPT","Lcom/google/common/collect/Table;"));f.Pc=33;continue;}
+case 33:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",38);}
+case 38:{f.Pc=f.Pop().Int==0?43:41;continue;}
+case 41:{f.Push(f.Locals[1]);f.Pc=42;continue;}
+case 42:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 43:{f.Push(f.Locals[0]);f.Pc=44;continue;}
+case 44:{return rt.Call(f,"forge/game/card/Card","getPTIterable","()Ljava/lang/Iterable;","invokevirtual",47);}
+case 47:{return rt.Call(f,"java/lang/Iterable","iterator","()Ljava/util/Iterator;","invokeinterface",52);}
+case 52:{f.Locals[2]=f.Pop();f.Pc=53;continue;}
+case 53:{f.Push(f.Locals[2]);f.Pc=54;continue;}
+case 54:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",59);}
+case 59:{f.Pc=f.Pop().Int==0?93:62;continue;}
+case 62:{f.Push(f.Locals[2]);f.Pc=63;continue;}
+case 63:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",68);}
+case 68:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"org/apache/commons/lang3/tuple/Pair"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=71;continue;}
+case 71:{f.Locals[3]=f.Pop();f.Pc=72;continue;}
+case 72:{f.Push(f.Locals[3]);f.Pc=73;continue;}
+case 73:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getLeft","()Ljava/lang/Object;","invokevirtual",76);}
+case 76:{f.Pc=f.Pop().Reference==null?90:79;continue;}
+case 79:{f.Push(f.Locals[3]);f.Pc=80;continue;}
+case 80:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getLeft","()Ljava/lang/Object;","invokevirtual",83);}
+case 83:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"java/lang/Integer"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=86;continue;}
+case 86:{return rt.Call(f,"java/lang/Integer","intValue","()I","invokevirtual",89);}
+case 89:{f.Locals[1]=f.Pop();f.Pc=90;continue;}
+case 90:{f.Pc=53;continue;}
+case 93:{f.Push(f.Locals[1]);f.Pc=94;continue;}
+case 94:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15430,9 +15451,22 @@ internal static JStep M4329(JRuntime rt,JFrame f)
 {
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
-case 1:{return rt.Call(f,"forge/game/card/Card","getUnswitchedPowerBreakdown","()Lforge/game/card/Card$StatBreakdown;","invokevirtual",4);}
-case 4:{return rt.Call(f,"forge/game/card/Card$StatBreakdown","getTotal","()I","invokevirtual",7);}
-case 7:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 1:{return rt.Call(f,"forge/game/card/Card","isInPlay","()Z","invokevirtual",4);}
+case 4:{f.Pc=f.Pop().Int==0?16:7;continue;}
+case 7:{f.Push(f.Locals[0]);f.Pc=8;continue;}
+case 8:{return rt.Call(f,"forge/game/card/Card","isCreature","()Z","invokevirtual",11);}
+case 11:{f.Pc=f.Pop().Int!=0?16:14;continue;}
+case 14:{f.Push(JValue.I(0));f.Pc=15;continue;}
+case 15:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 16:{f.Push(f.Locals[0]);f.Pc=17;continue;}
+case 17:{return rt.Call(f,"forge/game/card/Card","getCurrentPower","()I","invokevirtual",20);}
+case 20:{f.Push(f.Locals[0]);f.Pc=21;continue;}
+case 21:{return rt.Call(f,"forge/game/card/Card","getTempPowerBoost","()I","invokevirtual",24);}
+case 24:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"iadd",a,b));f.Pc=25;continue;}
+case 25:{f.Push(f.Locals[0]);f.Pc=26;continue;}
+case 26:{return rt.Call(f,"forge/game/card/Card","getPowerBonusFromCounters","()I","invokevirtual",29);}
+case 29:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"iadd",a,b));f.Pc=30;continue;}
+case 30:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15534,27 +15568,41 @@ case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
 case 1:{return rt.Call(f,"forge/game/card/Card","getBaseToughness","()I","invokevirtual",4);}
 case 4:{f.Locals[1]=f.Pop();f.Pc=5;continue;}
 case 5:{f.Push(f.Locals[0]);f.Pc=6;continue;}
-case 6:{return rt.Call(f,"forge/game/card/Card","getPTIterable","()Ljava/lang/Iterable;","invokevirtual",9);}
-case 9:{return rt.Call(f,"java/lang/Iterable","iterator","()Ljava/util/Iterator;","invokeinterface",14);}
-case 14:{f.Locals[2]=f.Pop();f.Pc=15;continue;}
-case 15:{f.Push(f.Locals[2]);f.Pc=16;continue;}
-case 16:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",21);}
-case 21:{f.Pc=f.Pop().Int==0?55:24;continue;}
-case 24:{f.Push(f.Locals[2]);f.Pc=25;continue;}
-case 25:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",30);}
-case 30:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"org/apache/commons/lang3/tuple/Pair"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=33;continue;}
-case 33:{f.Locals[3]=f.Pop();f.Pc=34;continue;}
-case 34:{f.Push(f.Locals[3]);f.Pc=35;continue;}
-case 35:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getRight","()Ljava/lang/Object;","invokevirtual",38);}
-case 38:{f.Pc=f.Pop().Reference==null?52:41;continue;}
-case 41:{f.Push(f.Locals[3]);f.Pc=42;continue;}
-case 42:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getRight","()Ljava/lang/Object;","invokevirtual",45);}
-case 45:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"java/lang/Integer"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=48;continue;}
-case 48:{return rt.Call(f,"java/lang/Integer","intValue","()I","invokevirtual",51);}
-case 51:{f.Locals[1]=f.Pop();f.Pc=52;continue;}
-case 52:{f.Pc=15;continue;}
-case 55:{f.Push(f.Locals[1]);f.Pc=56;continue;}
-case 56:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 6:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","newPTText","Lcom/google/common/collect/Table;"));f.Pc=9;continue;}
+case 9:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",14);}
+case 14:{f.Pc=f.Pop().Int==0?43:17;continue;}
+case 17:{f.Push(f.Locals[0]);f.Pc=18;continue;}
+case 18:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","newPTCharacterDefining","Lcom/google/common/collect/Table;"));f.Pc=21;continue;}
+case 21:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",26);}
+case 26:{f.Pc=f.Pop().Int==0?43:29;continue;}
+case 29:{f.Push(f.Locals[0]);f.Pc=30;continue;}
+case 30:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","newPT","Lcom/google/common/collect/Table;"));f.Pc=33;continue;}
+case 33:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",38);}
+case 38:{f.Pc=f.Pop().Int==0?43:41;continue;}
+case 41:{f.Push(f.Locals[1]);f.Pc=42;continue;}
+case 42:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 43:{f.Push(f.Locals[0]);f.Pc=44;continue;}
+case 44:{return rt.Call(f,"forge/game/card/Card","getPTIterable","()Ljava/lang/Iterable;","invokevirtual",47);}
+case 47:{return rt.Call(f,"java/lang/Iterable","iterator","()Ljava/util/Iterator;","invokeinterface",52);}
+case 52:{f.Locals[2]=f.Pop();f.Pc=53;continue;}
+case 53:{f.Push(f.Locals[2]);f.Pc=54;continue;}
+case 54:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",59);}
+case 59:{f.Pc=f.Pop().Int==0?93:62;continue;}
+case 62:{f.Push(f.Locals[2]);f.Pc=63;continue;}
+case 63:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",68);}
+case 68:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"org/apache/commons/lang3/tuple/Pair"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=71;continue;}
+case 71:{f.Locals[3]=f.Pop();f.Pc=72;continue;}
+case 72:{f.Push(f.Locals[3]);f.Pc=73;continue;}
+case 73:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getRight","()Ljava/lang/Object;","invokevirtual",76);}
+case 76:{f.Pc=f.Pop().Reference==null?90:79;continue;}
+case 79:{f.Push(f.Locals[3]);f.Pc=80;continue;}
+case 80:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getRight","()Ljava/lang/Object;","invokevirtual",83);}
+case 83:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"java/lang/Integer"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=86;continue;}
+case 86:{return rt.Call(f,"java/lang/Integer","intValue","()I","invokevirtual",89);}
+case 89:{f.Locals[1]=f.Pop();f.Pc=90;continue;}
+case 90:{f.Pc=53;continue;}
+case 93:{f.Push(f.Locals[1]);f.Pc=94;continue;}
+case 94:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15588,9 +15636,22 @@ internal static JStep M4335(JRuntime rt,JFrame f)
 {
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
-case 1:{return rt.Call(f,"forge/game/card/Card","getUnswitchedToughnessBreakdown","()Lforge/game/card/Card$StatBreakdown;","invokevirtual",4);}
-case 4:{return rt.Call(f,"forge/game/card/Card$StatBreakdown","getTotal","()I","invokevirtual",7);}
-case 7:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 1:{return rt.Call(f,"forge/game/card/Card","isInPlay","()Z","invokevirtual",4);}
+case 4:{f.Pc=f.Pop().Int==0?16:7;continue;}
+case 7:{f.Push(f.Locals[0]);f.Pc=8;continue;}
+case 8:{return rt.Call(f,"forge/game/card/Card","isCreature","()Z","invokevirtual",11);}
+case 11:{f.Pc=f.Pop().Int!=0?16:14;continue;}
+case 14:{f.Push(JValue.I(0));f.Pc=15;continue;}
+case 15:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 16:{f.Push(f.Locals[0]);f.Pc=17;continue;}
+case 17:{return rt.Call(f,"forge/game/card/Card","getCurrentToughness","()I","invokevirtual",20);}
+case 20:{f.Push(f.Locals[0]);f.Pc=21;continue;}
+case 21:{return rt.Call(f,"forge/game/card/Card","getTempToughnessBoost","()I","invokevirtual",24);}
+case 24:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"iadd",a,b));f.Pc=25;continue;}
+case 25:{f.Push(f.Locals[0]);f.Pc=26;continue;}
+case 26:{return rt.Call(f,"forge/game/card/Card","getToughnessBonusFromCounters","()I","invokevirtual",29);}
+case 29:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"iadd",a,b));f.Pc=30;continue;}
+case 30:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15677,9 +15738,17 @@ internal static JStep M4338(JRuntime rt,JFrame f)
 {
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
-case 1:{return rt.Call(f,"forge/game/card/Card","getNetToughnessBreakdown","()Lforge/game/card/Card$StatBreakdown;","invokevirtual",4);}
-case 4:{return rt.Call(f,"forge/game/card/Card$StatBreakdown","getTotal","()I","invokevirtual",7);}
-case 7:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 1:{f.Push(JValue.R(rt.String("CARDNAME's power and toughness are switched")));f.Pc=4;continue;}
+case 4:{return rt.Call(f,"forge/game/card/Card","getAmountOfKeyword","(Ljava/lang/String;)I","invokevirtual",7);}
+case 7:{f.Push(JValue.I(2));f.Pc=8;continue;}
+case 8:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"irem",a,b));f.Pc=9;continue;}
+case 9:{f.Pc=f.Pop().Int==0?17:12;continue;}
+case 12:{f.Push(f.Locals[0]);f.Pc=13;continue;}
+case 13:{return rt.Call(f,"forge/game/card/Card","getUnswitchedPower","()I","invokevirtual",16);}
+case 16:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 17:{f.Push(f.Locals[0]);f.Pc=18;continue;}
+case 18:{return rt.Call(f,"forge/game/card/Card","getUnswitchedToughness","()I","invokevirtual",21);}
+case 21:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15746,12 +15815,34 @@ internal static JStep M4343(JRuntime rt,JFrame f)
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
 case 1:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","boostPT","Lcom/google/common/collect/Table;"));f.Pc=4;continue;}
-case 4:{return rt.Call(f,"com/google/common/collect/Table","values","()Ljava/util/Collection;","invokeinterface",9);}
-case 9:{return rt.Call(f,"java/util/Collection","stream","()Ljava/util/stream/Stream;","invokeinterface",14);}
-case 14:{return rt.DynamicCall(f,"forge/game/card/Card:4343:14:java/lang/invoke/LambdaMetafactory.metafactory","()Ljava/util/function/ToIntFunction;",19);}
-case 19:{return rt.Call(f,"java/util/stream/Stream","mapToInt","(Ljava/util/function/ToIntFunction;)Ljava/util/stream/IntStream;","invokeinterface",24);}
-case 24:{return rt.Call(f,"java/util/stream/IntStream","sum","()I","invokeinterface",29);}
-case 29:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 4:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",9);}
+case 9:{f.Pc=f.Pop().Int==0?14:12;continue;}
+case 12:{f.Push(JValue.I(0));f.Pc=13;continue;}
+case 13:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 14:{f.Push(JValue.I(0));f.Pc=15;continue;}
+case 15:{f.Locals[1]=f.Pop();f.Pc=16;continue;}
+case 16:{f.Push(f.Locals[0]);f.Pc=17;continue;}
+case 17:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","boostPT","Lcom/google/common/collect/Table;"));f.Pc=20;continue;}
+case 20:{return rt.Call(f,"com/google/common/collect/Table","values","()Ljava/util/Collection;","invokeinterface",25);}
+case 25:{return rt.Call(f,"java/util/Collection","iterator","()Ljava/util/Iterator;","invokeinterface",30);}
+case 30:{f.Locals[2]=f.Pop();f.Pc=31;continue;}
+case 31:{f.Push(f.Locals[2]);f.Pc=32;continue;}
+case 32:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",37);}
+case 37:{f.Pc=f.Pop().Int==0?66:40;continue;}
+case 40:{f.Push(f.Locals[2]);f.Pc=41;continue;}
+case 41:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",46);}
+case 46:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"org/apache/commons/lang3/tuple/Pair"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=49;continue;}
+case 49:{f.Locals[3]=f.Pop();f.Pc=50;continue;}
+case 50:{f.Push(f.Locals[1]);f.Pc=51;continue;}
+case 51:{f.Push(f.Locals[3]);f.Pc=52;continue;}
+case 52:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getLeft","()Ljava/lang/Object;","invokevirtual",55);}
+case 55:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"java/lang/Integer"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=58;continue;}
+case 58:{return rt.Call(f,"java/lang/Integer","intValue","()I","invokevirtual",61);}
+case 61:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"iadd",a,b));f.Pc=62;continue;}
+case 62:{f.Locals[1]=f.Pop();f.Pc=63;continue;}
+case 63:{f.Pc=31;continue;}
+case 66:{f.Push(f.Locals[1]);f.Pc=67;continue;}
+case 67:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -15760,12 +15851,34 @@ internal static JStep M4344(JRuntime rt,JFrame f)
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
 case 1:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","boostPT","Lcom/google/common/collect/Table;"));f.Pc=4;continue;}
-case 4:{return rt.Call(f,"com/google/common/collect/Table","values","()Ljava/util/Collection;","invokeinterface",9);}
-case 9:{return rt.Call(f,"java/util/Collection","stream","()Ljava/util/stream/Stream;","invokeinterface",14);}
-case 14:{return rt.DynamicCall(f,"forge/game/card/Card:4344:14:java/lang/invoke/LambdaMetafactory.metafactory","()Ljava/util/function/ToIntFunction;",19);}
-case 19:{return rt.Call(f,"java/util/stream/Stream","mapToInt","(Ljava/util/function/ToIntFunction;)Ljava/util/stream/IntStream;","invokeinterface",24);}
-case 24:{return rt.Call(f,"java/util/stream/IntStream","sum","()I","invokeinterface",29);}
-case 29:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 4:{return rt.Call(f,"com/google/common/collect/Table","isEmpty","()Z","invokeinterface",9);}
+case 9:{f.Pc=f.Pop().Int==0?14:12;continue;}
+case 12:{f.Push(JValue.I(0));f.Pc=13;continue;}
+case 13:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+case 14:{f.Push(JValue.I(0));f.Pc=15;continue;}
+case 15:{f.Locals[1]=f.Pop();f.Pc=16;continue;}
+case 16:{f.Push(f.Locals[0]);f.Pc=17;continue;}
+case 17:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","boostPT","Lcom/google/common/collect/Table;"));f.Pc=20;continue;}
+case 20:{return rt.Call(f,"com/google/common/collect/Table","values","()Ljava/util/Collection;","invokeinterface",25);}
+case 25:{return rt.Call(f,"java/util/Collection","iterator","()Ljava/util/Iterator;","invokeinterface",30);}
+case 30:{f.Locals[2]=f.Pop();f.Pc=31;continue;}
+case 31:{f.Push(f.Locals[2]);f.Pc=32;continue;}
+case 32:{return rt.Call(f,"java/util/Iterator","hasNext","()Z","invokeinterface",37);}
+case 37:{f.Pc=f.Pop().Int==0?66:40;continue;}
+case 40:{f.Push(f.Locals[2]);f.Pc=41;continue;}
+case 41:{return rt.Call(f,"java/util/Iterator","next","()Ljava/lang/Object;","invokeinterface",46);}
+case 46:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"org/apache/commons/lang3/tuple/Pair"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=49;continue;}
+case 49:{f.Locals[3]=f.Pop();f.Pc=50;continue;}
+case 50:{f.Push(f.Locals[1]);f.Pc=51;continue;}
+case 51:{f.Push(f.Locals[3]);f.Pc=52;continue;}
+case 52:{return rt.Call(f,"org/apache/commons/lang3/tuple/Pair","getRight","()Ljava/lang/Object;","invokevirtual",55);}
+case 55:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"java/lang/Integer"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=58;continue;}
+case 58:{return rt.Call(f,"java/lang/Integer","intValue","()I","invokevirtual",61);}
+case 61:{var b=f.Pop();var a=f.Pop();f.Push(JNumbers.Binary(rt,"iadd",a,b));f.Pc=62;continue;}
+case 62:{f.Locals[1]=f.Pop();f.Pc=63;continue;}
+case 63:{f.Pc=31;continue;}
+case 66:{f.Push(f.Locals[1]);f.Pc=67;continue;}
+case 67:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -19495,13 +19608,42 @@ case 4:{f.Push(f.Locals[1]);f.Pc=5;continue;}
 case 5:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?9:8;continue;}
 case 8:{return JStep.ReturnVoid;}
 case 9:{f.Push(f.Locals[0]);f.Pc=10;continue;}
-case 10:{f.Push(f.Locals[1]);f.Pc=11;continue;}
-case 11:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","phasedOut","Lforge/game/player/Player;",value);f.Pc=14;continue;}
-case 14:{f.Push(f.Locals[0]);f.Pc=15;continue;}
-case 15:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=18;continue;}
-case 18:{f.Push(f.Locals[0]);f.Pc=19;continue;}
-case 19:{return rt.Call(f,"forge/game/card/CardView","updatePhasedOut","(Lforge/game/card/Card;)V","invokevirtual",22);}
-case 22:{return JStep.ReturnVoid;}
+case 10:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","phasedOut","Lforge/game/player/Player;"));f.Pc=13;continue;}
+case 13:{f.Pc=f.Pop().Reference!=null?20:16;continue;}
+case 16:{f.Push(JValue.I(1));f.Pc=17;continue;}
+case 17:{f.Pc=21;continue;}
+case 20:{f.Push(JValue.I(0));f.Pc=21;continue;}
+case 21:{f.Push(f.Locals[1]);f.Pc=22;continue;}
+case 22:{f.Pc=f.Pop().Reference!=null?29:25;continue;}
+case 25:{f.Push(JValue.I(1));f.Pc=26;continue;}
+case 26:{f.Pc=30;continue;}
+case 29:{f.Push(JValue.I(0));f.Pc=30;continue;}
+case 30:{int b=f.Pop().Int;int a=f.Pop().Int;f.Pc=a==b?37:33;continue;}
+case 33:{f.Push(JValue.I(1));f.Pc=34;continue;}
+case 34:{f.Pc=38;continue;}
+case 37:{f.Push(JValue.I(0));f.Pc=38;continue;}
+case 38:{f.Locals[2]=f.Pop();f.Pc=39;continue;}
+case 39:{f.Push(f.Locals[0]);f.Pc=40;continue;}
+case 40:{f.Push(f.Locals[1]);f.Pc=41;continue;}
+case 41:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","phasedOut","Lforge/game/player/Player;",value);f.Pc=44;continue;}
+case 44:{f.Push(f.Locals[2]);f.Pc=45;continue;}
+case 45:{f.Pc=f.Pop().Int==0?72:48;continue;}
+case 48:{f.Push(f.Locals[0]);f.Pc=49;continue;}
+case 49:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","currentZone","Lforge/game/zone/Zone;"));f.Pc=52;continue;}
+case 52:{f.Locals[4]=f.Pop();f.Pc=54;continue;}
+case 54:{f.Push(f.Locals[4]);f.Pc=56;continue;}
+case 56:{f.Push(JValue.I(rt.IsInstance(f.Pop().Reference,"forge/game/zone/PlayerZoneBattlefield")?1:0));f.Pc=59;continue;}
+case 59:{f.Pc=f.Pop().Int==0?72:62;continue;}
+case 62:{f.Push(f.Locals[4]);f.Pc=64;continue;}
+case 64:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/zone/PlayerZoneBattlefield"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=67;continue;}
+case 67:{f.Locals[3]=f.Pop();f.Pc=68;continue;}
+case 68:{f.Push(f.Locals[3]);f.Pc=69;continue;}
+case 69:{return rt.Call(f,"forge/game/zone/PlayerZoneBattlefield","invalidatePhasingFilter","()V","invokevirtual",72);}
+case 72:{f.Push(f.Locals[0]);f.Pc=73;continue;}
+case 73:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","view","Lforge/game/card/CardView;"));f.Pc=76;continue;}
+case 76:{f.Push(f.Locals[0]);f.Pc=77;continue;}
+case 77:{return rt.Call(f,"forge/game/card/CardView","updatePhasedOut","(Lforge/game/card/Card;)V","invokevirtual",80);}
+case 80:{return JStep.ReturnVoid;}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -20487,7 +20629,16 @@ internal static JStep M4549(JRuntime rt,JFrame f)
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
 case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
 case 1:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","damageHistory","Lforge/game/card/CardDamageHistory;"));f.Pc=4;continue;}
-case 4:{return JStep.Return(f.Pop());}
+case 4:{if(!rt.StaticReady(f,"forge/game/card/Card","UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;"))return JStep.Continue;f.Push(rt.GetStatic("forge/game/card/Card","UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;"));f.Pc=7;continue;}
+case 7:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?21:10;continue;}
+case 10:{f.Push(f.Locals[0]);f.Pc=11;continue;}
+case 11:{if(!rt.EnsureInitialized(f,"forge/game/card/CardDamageHistory"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardDamageHistory")));f.Pc=14;continue;}
+case 14:{f.StackOp("dup");f.Pc=15;continue;}
+case 15:{return rt.Call(f,"forge/game/card/CardDamageHistory","<init>","()V","invokespecial",18);}
+case 18:{var value=f.Pop();rt.PutField(f.Pop(),"forge/game/card/Card","damageHistory","Lforge/game/card/CardDamageHistory;",value);f.Pc=21;continue;}
+case 21:{f.Push(f.Locals[0]);f.Pc=22;continue;}
+case 22:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","damageHistory","Lforge/game/card/CardDamageHistory;"));f.Pc=25;continue;}
+case 25:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 
@@ -26918,12 +27069,85 @@ default:throw new PortGap("Invalid generated program position");}}return JStep.Y
 internal static JStep M4842(JRuntime rt,JFrame f)
 {
 while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
-case 0:{f.Push(JValue.R(rt.String("_{2,}")));f.Pc=3;continue;}
-case 3:{return rt.Call(f,"java/util/regex/Pattern","compile","(Ljava/lang/String;)Ljava/util/regex/Pattern;","invokestatic",6);}
-case 6:{if(!rt.StaticReady(f,"forge/game/card/Card","NAME_BLANK","Ljava/util/regex/Pattern;"))return JStep.Continue;rt.PutStatic("forge/game/card/Card","NAME_BLANK","Ljava/util/regex/Pattern;",f.Pop());f.Pc=9;continue;}
-case 9:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",12);}
-case 12:{if(!rt.StaticReady(f,"forge/game/card/Card","cp2card","Ljava/util/Map;"))return JStep.Continue;rt.PutStatic("forge/game/card/Card","cp2card","Ljava/util/Map;",f.Pop());f.Pc=15;continue;}
-case 15:{return JStep.ReturnVoid;}
+case 0:{if(!rt.EnsureInitialized(f,"forge/game/card/CardDamageHistory"))return JStep.Continue;f.Push(JValue.R(rt.Allocate("forge/game/card/CardDamageHistory")));f.Pc=3;continue;}
+case 3:{f.StackOp("dup");f.Pc=4;continue;}
+case 4:{return rt.Call(f,"forge/game/card/CardDamageHistory","<init>","()V","invokespecial",7);}
+case 7:{if(!rt.StaticReady(f,"forge/game/card/Card","UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;"))return JStep.Continue;rt.PutStatic("forge/game/card/Card","UNINITIALIZED_COPY_HISTORY","Lforge/game/card/CardDamageHistory;",f.Pop());f.Pc=10;continue;}
+case 10:{f.Push(JValue.R(rt.String("_{2,}")));f.Pc=13;continue;}
+case 13:{return rt.Call(f,"java/util/regex/Pattern","compile","(Ljava/lang/String;)Ljava/util/regex/Pattern;","invokestatic",16);}
+case 16:{if(!rt.StaticReady(f,"forge/game/card/Card","NAME_BLANK","Ljava/util/regex/Pattern;"))return JStep.Continue;rt.PutStatic("forge/game/card/Card","NAME_BLANK","Ljava/util/regex/Pattern;",f.Pop());f.Pc=19;continue;}
+case 19:{return rt.Call(f,"com/google/common/collect/Maps","newHashMap","()Ljava/util/HashMap;","invokestatic",22);}
+case 22:{if(!rt.StaticReady(f,"forge/game/card/Card","cp2card","Ljava/util/Map;"))return JStep.Continue;rt.PutStatic("forge/game/card/Card","cp2card","Ljava/util/Map;",f.Pop());f.Pc=25;continue;}
+case 25:{return JStep.ReturnVoid;}
+default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
+}
+
+internal static JStep M120005(JRuntime rt,JFrame f)
+{
+while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
+case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
+case 1:{return rt.Call(f,"forge/game/card/Card","getLastClonedState","()Lforge/game/card/CardCloneStates;","invokevirtual",4);}
+case 4:{f.Locals[1]=f.Pop();f.Pc=5;continue;}
+case 5:{f.Push(f.Locals[1]);f.Pc=6;continue;}
+case 6:{f.Pc=f.Pop().Reference!=null?16:9;continue;}
+case 9:{f.Push(f.Locals[0]);f.Pc=10;continue;}
+case 10:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","states","Ljava/util/Map;"));f.Pc=13;continue;}
+case 13:{f.Pc=17;continue;}
+case 16:{f.Push(f.Locals[1]);f.Pc=17;continue;}
+case 17:{f.Locals[2]=f.Pop();f.Pc=18;continue;}
+case 18:{f.Push(f.Locals[2]);f.Pc=19;continue;}
+case 19:{if(!rt.StaticReady(f,"forge/card/CardStateName","LeftSplit","Lforge/card/CardStateName;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardStateName","LeftSplit","Lforge/card/CardStateName;"));f.Pc=22;continue;}
+case 22:{return rt.Call(f,"java/util/Map","containsKey","(Ljava/lang/Object;)Z","invokeinterface",27);}
+case 27:{f.Pc=f.Pop().Int!=0?42:30;continue;}
+case 30:{f.Push(f.Locals[2]);f.Pc=31;continue;}
+case 31:{if(!rt.StaticReady(f,"forge/card/CardStateName","RightSplit","Lforge/card/CardStateName;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardStateName","RightSplit","Lforge/card/CardStateName;"));f.Pc=34;continue;}
+case 34:{return rt.Call(f,"java/util/Map","containsKey","(Ljava/lang/Object;)Z","invokeinterface",39);}
+case 39:{f.Pc=f.Pop().Int==0?46:42;continue;}
+case 42:{f.Push(JValue.I(1));f.Pc=43;continue;}
+case 43:{f.Pc=47;continue;}
+case 46:{f.Push(JValue.I(0));f.Pc=47;continue;}
+case 47:{return JStep.Return(JNumbers.Narrow(f.Method.ReturnType,f.Pop()));}
+default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
+}
+
+internal static JStep M120012(JRuntime rt,JFrame f)
+{
+while(rt.Tick()){f.LastPc=f.Pc;switch(f.Pc){
+case 0:{f.Push(f.Locals[0]);f.Pc=1;continue;}
+case 1:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","currentStateName","Lforge/card/CardStateName;"));f.Pc=4;continue;}
+case 4:{if(!rt.StaticReady(f,"forge/card/CardStateName","Original","Lforge/card/CardStateName;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardStateName","Original","Lforge/card/CardStateName;"));f.Pc=7;continue;}
+case 7:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?35:10;continue;}
+case 10:{f.Push(f.Locals[0]);f.Pc=11;continue;}
+case 11:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","states","Ljava/util/Map;"));f.Pc=14;continue;}
+case 14:{return rt.Call(f,"java/util/Map","size","()I","invokeinterface",19);}
+case 19:{f.Push(JValue.I(1));f.Pc=20;continue;}
+case 20:{int b=f.Pop().Int;int a=f.Pop().Int;f.Pc=a!=b?35:23;continue;}
+case 23:{f.Push(f.Locals[0]);f.Pc=24;continue;}
+case 24:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","clonedStates","Ljava/util/NavigableMap;"));f.Pc=27;continue;}
+case 27:{return rt.Call(f,"java/util/NavigableMap","isEmpty","()Z","invokeinterface",32);}
+case 32:{f.Pc=f.Pop().Int!=0?37:35;continue;}
+case 35:{f.Push(JValue.R(null));f.Pc=36;continue;}
+case 36:{return JStep.Return(f.Pop());}
+case 37:{f.Push(f.Locals[0]);f.Pc=38;continue;}
+case 38:{return rt.Call(f,"forge/game/card/Card","getRules","()Lforge/card/CardRules;","invokevirtual",41);}
+case 41:{f.Locals[1]=f.Pop();f.Pc=42;continue;}
+case 42:{f.Push(f.Locals[1]);f.Pc=43;continue;}
+case 43:{f.Pc=f.Pop().Reference==null?65:46;continue;}
+case 46:{f.Push(f.Locals[1]);f.Pc=47;continue;}
+case 47:{return rt.Call(f,"forge/card/CardRules","isTransformable","()Z","invokevirtual",50);}
+case 50:{f.Pc=f.Pop().Int!=0?63:53;continue;}
+case 53:{f.Push(f.Locals[1]);f.Pc=54;continue;}
+case 54:{return rt.Call(f,"forge/card/CardRules","getSplitType","()Lforge/card/CardSplitType;","invokevirtual",57);}
+case 57:{if(!rt.StaticReady(f,"forge/card/CardSplitType","Split","Lforge/card/CardSplitType;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardSplitType","Split","Lforge/card/CardSplitType;"));f.Pc=60;continue;}
+case 60:{var b=f.Pop().Reference;var a=f.Pop().Reference;f.Pc=!ReferenceEquals(a,b)?65:63;continue;}
+case 63:{f.Push(JValue.R(null));f.Pc=64;continue;}
+case 64:{return JStep.Return(f.Pop());}
+case 65:{f.Push(f.Locals[0]);f.Pc=66;continue;}
+case 66:{f.Push(rt.GetField(f.Pop(),"forge/game/card/Card","states","Ljava/util/Map;"));f.Pc=69;continue;}
+case 69:{if(!rt.StaticReady(f,"forge/card/CardStateName","Original","Lforge/card/CardStateName;"))return JStep.Continue;f.Push(rt.GetStatic("forge/card/CardStateName","Original","Lforge/card/CardStateName;"));f.Pc=72;continue;}
+case 72:{return rt.Call(f,"java/util/Map","get","(Ljava/lang/Object;)Ljava/lang/Object;","invokeinterface",77);}
+case 77:{var value=f.Pop();if(value.Reference!=null&&!rt.IsInstance(value.Reference,"forge/game/card/CardState"))throw rt.Fault("java/lang/ClassCastException");f.Push(value);f.Pc=80;continue;}
+case 80:{return JStep.Return(f.Pop());}
 default:throw new PortGap("Invalid generated program position");}}return JStep.Yield;
 }
 }}

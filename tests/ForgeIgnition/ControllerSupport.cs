@@ -5,7 +5,13 @@ public sealed partial class HeadlessMatch {
     private JValue[] Items(JValue value)=>g.Rt.ListItems(value);
     private JValue Cards(IEnumerable<JValue> values)=>g.New("forge/game/card/CardCollection","(Ljava/lang/Iterable;)V",g.Rt.ListOf(values.ToArray()));
     private bool B(JValue v,string name)=>C(v,name,"()Z").Int!=0;
-    private int Seat(JValue player)=>g.Players.FindIndex(p=>ReferenceEquals(p.Reference,player.Reference));
+    private int Seat(JValue player)
+    {
+        var players=g.Players;
+        for(int seat=0;seat<players.Count;seat++)
+            if(ReferenceEquals(players[seat].Reference,player.Reference))return seat;
+        return -1;
+    }
     private int ControllerSeat(JValue ctrl)=>Seat(C(ctrl,"getPlayer","()Lforge/game/player/Player;"));
     private JValue[] Zone(int seat,string zone)=>Items(C(g.Zone(seat,zone),"getCards","()Lforge/game/card/CardCollectionView;"));
     private string Label(JValue v)

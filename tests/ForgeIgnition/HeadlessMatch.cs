@@ -6,6 +6,8 @@ using Planeswalker.ForgeConsole;
 
 public sealed partial class HeadlessMatch
 {
+    // This driver executes decisions directly; only the table host previews legal actions.
+    private static bool checkingActions => false;
     private readonly L3Game g;
     private readonly CardDatabase catalogue;
     private readonly DecisionTape tape;

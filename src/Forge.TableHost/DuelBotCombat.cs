@@ -11,8 +11,6 @@ public sealed partial class HeadlessMatch
     BotFighter Fighter(JValue card)=>new(card,BotPower(card),BotHealth(card),BotPermanentValue(card),
         B(card,"hasFirstStrike"),B(card,"hasDoubleStrike"),BotKeyword(card,"Deathtouch"),BotKeyword(card,"Trample"),
         BotKeyword(card,"Vigilance"),BotKeyword(card,"Indestructible"));
-    int BotMinimumBlockers(JValue attacker,JValue defender)=>
-        Math.Max(1,S(CombatUtil,"getMinNumBlockersForAttacker","("+BotCard+BotPlayer+")I",attacker,defender).Int);
 
     static bool Kills(BotFighter attacker,BotFighter defender)
     {
@@ -23,18 +21,19 @@ public sealed partial class HeadlessMatch
         return attacker.Damage>=defender.Health||attacker.Deadly;
     }
 
-    bool BotAttack(JValue combat)
+    bool BotAttack(JValue combat,int seat)
     {
         var defenders=Items(C(combat,"getDefenders","()Lforge/util/collect/FCollectionView;"));
-        var enemy=g.Players[0];
-        var opponent=Zone(0,"Battlefield").Where(card=>B(card,"isCreature")).Select(Fighter).ToArray();
+        int opposingSeat=OpposingSeat(seat);
+        var enemy=g.Players[opposingSeat];
+        var opponent=Zone(opposingSeat,"Battlefield").Where(card=>B(card,"isCreature")).Select(Fighter).ToArray();
         var blockers=opponent.Where(body=>!B(body.Card,"isTapped")).ToList();
-        var creatures=Zone(1,"Battlefield").Where(card=>B(card,"isCreature")).Select(Fighter)
+        var creatures=Zone(seat,"Battlefield").Where(card=>B(card,"isCreature")).Select(Fighter)
             .OrderByDescending(body=>body.Damage).ToArray();
         int enemyAttack=opponent.Sum(body=>body.Damage);
         int defense=creatures.Count(body=>!B(body.Card,"isTapped"));
         int predictedDamage=0;
-        int enemyLife=g.Life(0);
+        int enemyLife=g.Life(opposingSeat);
         foreach(var body in creatures){
             if(body.Power<=0)continue;
             bool CanAttack(JValue target)=>S(CombatUtil,"canAttack","("+BotCard+"Lforge/game/GameEntity;)Z",body.Card,target).Int!=0&&
@@ -45,7 +44,7 @@ public sealed partial class HeadlessMatch
 
             BotFighter? worst=null;
             int worstTrade=int.MaxValue;
-            int blockable=0,minimum=BotMinimumBlockers(body.Card,enemy);
+            int blockable=0,minimum=MinimumBlockers(body.Card,enemy);
             foreach(var blocker in blockers){
                 if(S(CombatUtil,"canBlock","("+BotCard+BotCard+")Z",body.Card,blocker.Card).Int==0)continue;
                 blockable++;
@@ -57,7 +56,7 @@ public sealed partial class HeadlessMatch
             int damage=worst==null?body.Damage:body.Trample?Math.Max(0,body.Damage-worst.Health):0;
             bool towardPlayer=ReferenceEquals(target.Reference,enemy.Reference);
             bool lethal=towardPlayer&&predictedDamage+damage>=enemyLife;
-            bool exposed=!body.Vigilance&&defense<=1&&enemyAttack>=g.Life(1);
+            bool exposed=!body.Vigilance&&defense<=1&&enemyAttack>=g.Life(seat);
             int value=worst==null?damage:(worstTrade+damage);
             if(!lethal&&(exposed||value<0||value==0&&!AggressiveBot))continue;
             C(combat,"addAttacker","("+BotCard+"Lforge/game/GameEntity;)V",body.Card,target);
@@ -65,21 +64,25 @@ public sealed partial class HeadlessMatch
             if(worst!=null)blockers.Remove(worst);
             if(towardPlayer)predictedDamage+=damage;
         }
-        return S(CombatUtil,"validateAttackers","("+CombatObject+")Z",combat).Int!=0;
+        return AttackDeclarationFits(seat,combat);
     }
 
-    bool BotBlock(JValue combat)
+    bool BotBlock(JValue combat,int seat)
     {
         var attackers=Items(C(combat,"getAttackers","()Lforge/game/card/CardCollection;")).Select(Fighter)
             .OrderByDescending(body=>body.Damage).ToArray();
-        var blockers=Zone(1,"Battlefield").Where(card=>B(card,"isCreature")&&!B(card,"isTapped")).Select(Fighter).ToList();
-        bool AtPlayer(BotFighter body)=>ReferenceEquals(C(combat,"getDefenderByAttacker","("+BotCard+")Lforge/game/GameEntity;",body.Card).Reference,g.Players[1].Reference);
+        var defender=g.Players[seat];
+        var blockers=Zone(seat,"Battlefield").Where(card=>B(card,"isCreature")&&!B(card,"isTapped")).Select(Fighter).ToList();
+        bool AtPlayer(BotFighter body){
+            var target=C(combat,"getDefenderByAttacker","("+BotCard+")Lforge/game/GameEntity;",body.Card);
+            return target.Reference!=null && g.Rt.IsInstance(target.Reference,"forge/game/player/Player") && FriendlySeat(target,seat);
+        }
         int incoming=attackers.Where(AtPlayer).Sum(body=>body.Damage);
         foreach(var attacker in attackers){
             if(attacker.Damage<=0)continue;
             bool direct=AtPlayer(attacker);
-            bool emergency=direct&&incoming>=g.Life(1);
-            int minimum=BotMinimumBlockers(attacker.Card,g.Players[1]);
+            bool emergency=direct&&incoming>=g.Life(seat);
+            int minimum=MinimumBlockers(attacker.Card,defender);
             bool Legal(BotFighter blocker)=>S(CombatUtil,"canBlock","("+BotCard+BotCard+CombatObject+")Z",attacker.Card,blocker.Card,combat).Int!=0;
             if(minimum>1){
                 var group=blockers.Where(Legal).OrderBy(body=>body.Value).ThenByDescending(body=>body.Power).Take(minimum).ToArray();
@@ -108,6 +111,6 @@ public sealed partial class HeadlessMatch
             C(combat,"addBlocker","("+BotCard+BotCard+")V",attacker.Card,best.Card);
             if(direct)incoming-=attacker.Trample?Math.Min(attacker.Damage,best.Health):attacker.Damage;
         }
-        return S(CombatUtil,"validateBlocks","("+CombatObject+BotPlayer+")Ljava/lang/String;",combat,g.Players[1]).Reference==null;
+        return S(CombatUtil,"validateBlocks","("+CombatObject+BotPlayer+")Ljava/lang/String;",combat,defender).Reference==null;
     }
 }

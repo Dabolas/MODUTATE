@@ -11,9 +11,12 @@ MODUTATE is a managed card rules engine adapted from Card-Forge by Dabolas. The 
 ```powershell
 dotnet build src/Forge.TableHost/Forge.TableHost.csproj -c Release
 dotnet run --project tests/ForgeIgnition/ForgeIgnition.csproj -c Release -- --minimum-turn
+dotnet run --project tests/EmbeddedLibrary/EmbeddedLibrary.csproj -c Release
 ```
 
 规则宿主的目标框架为 .NET Standard 2.1。构建使用仓库内的 C# 和规则数据。上游 Java 项目与翻译工具链用于重新生成转译源码。
+
+`EmbeddedLibrary` 在无界面宿主上检查魔王战的计略牌库、多人攻击和计略结算，以及机器人施放备法与支付生命的决策。
 
 ## 源码与上游
 
