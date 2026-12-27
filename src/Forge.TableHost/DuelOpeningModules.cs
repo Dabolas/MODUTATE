@@ -166,6 +166,6 @@ public sealed partial class HeadlessMatch
 
     bool DirectorControls()=>directorTurnActive;
 
-    bool HumanSeat(int seat)=>seat==0&&!DirectorControls();
+    bool HumanSeat(int seat)=>training==null&&seat==0&&!DirectorControls();
     bool HumanDecision(JValue controller)=>HumanSeat(ControllerSeat(controller));
 }

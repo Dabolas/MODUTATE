@@ -63,7 +63,8 @@ public sealed partial class HeadlessMatch
         new(Encoding.UTF8.GetString(messages).Split('\n').Select(s=>s.TrimEnd('\r')));
 
     private HeadlessMatch(CardDatabase db,byte[] types,ConsoleLocalization localization,DuelDeck human,DuelDeck bot,long seed,Action<string>? log,
-        TableBotStyle botStyle,bool fixedLayout,DuelDeck[]? allies=null,string[]? allyNames=null)
+        TableBotStyle botStyle,bool fixedLayout,DuelDeck[]? allies=null,string[]? allyNames=null,
+        TrainingController? training=null)
     {
         catalogue=db;this.log=log;this.botStyle=botStyle;Seed=seed;tape=new BotDecisions(seed);
         var decks=new[]{human,bot}.Concat(allies??Array.Empty<DuelDeck>()).ToArray();
@@ -90,10 +91,14 @@ public sealed partial class HeadlessMatch
             if(Volatile.Read(ref raidInputPrepared)==0)
                 idleInputPreparation=PrepareRaidInput(db,types,localization).GetEnumerator();
         }
+        this.training=training;
         InstallDecisions();
-        InstallPlayer();
-        InstallTableChoices();
-        InstallBotPolicy();
+        if(training!=null)InstallTrainingDecisions();
+        else {
+            InstallPlayer();
+            InstallTableChoices();
+            InstallBotPolicy();
+        }
         if(raidAllyPolicies.Contains(RaidAllyPolicy.Gale))InstallGaleReplayDecision();
         companions=decks.Select(deck=>deck.Companion).ToArray();
         timeLockModule=human.TimeLockModule;
@@ -118,9 +123,11 @@ public sealed partial class HeadlessMatch
         elminsterChips=decks.Select(deck=>deck.ElminsterModules).ToArray();
         if(urzaChips.Any(chips=>(chips&UrzaChips.Body)!=0))BindUrzaTurnCount();
         draftCompanionOrder=decks.Select(deck=>deck.IsDraft?deck.Sideboard:Array.Empty<string>()).ToArray();
-        InstallCompanionChoice();
-        InstallCasting();
-        InstallExileAnnouncement();
+        if(training==null){
+            InstallCompanionChoice();
+            InstallCasting();
+            InstallExileAnnouncement();
+        }
         if(ilsensineBoss)InstallIlsensineDecisions();
         var outside=decks.Select(deck=>deck.OutsideCards()).ToArray();
         var commanders=decks.Any(deck=>deck.Commanders.Length!=0)?decks.Select(deck=>deck.Commanders).ToArray():null;
@@ -167,13 +174,13 @@ public sealed partial class HeadlessMatch
         for(int seat=0;seat<companions.Length;seat++)
             if(companions[seat] is { } companion&&!Zone(seat,"Command").Any(card=>Name(card)==companion))
                 throw new ArgumentException((seat==0?"你的":"对手的")+"起始牌组不满足行侣「"+companion+"」的登记条件。");
-        var first=g.Players[archenemyRoster==null?0:1];
+        var first=g.Players[training?.First??(archenemyRoster==null?0:1)];
         C(g.Action,"runPreOpeningHandActions","(Lforge/game/player/Player;)V",first);
         C(g.Game,"setAge","(Lforge/game/GameStage;)V",g.Enum("forge/game/GameStage","Mulligan"));
         foreach(var player in g.Players) C(player,"drawCards","(I)Lforge/game/card/CardCollectionView;",C(player,"getStartingHandSize","()I"));
         var service=g.New("forge/game/mulligan/MulliganService","(Lforge/game/player/Player;)V",first);
         Begin(service,"forge/game/mulligan/MulliganService","perform()V");
-        Refresh();
+        if(training==null)Refresh();
     }
     void InstallTimeLockModule()
     {
@@ -285,7 +292,8 @@ public sealed partial class HeadlessMatch
         opening=false;
         foreach(var p in g.Players) C(p,"runStartGameScripts","()V");
         C(g.Game,"setAge","(Lforge/game/GameStage;)V",g.Enum("forge/game/GameStage","Play"));
-        var first=C(g.Action,"runOpeningHandActions","(Lforge/game/player/Player;)Lforge/game/player/Player;",g.Players[archenemyRoster==null?0:1]);
+        var first=C(g.Action,"runOpeningHandActions","(Lforge/game/player/Player;)Lforge/game/player/Player;",g.Players[training?.First??(archenemyRoster==null?0:1)]);
+        if(training!=null)training.First=Seat(first);
         for(int seat=0;seat<urzaChips.Length;seat++)if(urzaChips[seat]!=UrzaChips.None)GrantUrzaOpeningCards(seat,urzaChips[seat]);
         C(g.Action,"checkStateEffects","(Z)Z",JValue.I(1));
         FireNewGameTriggers();

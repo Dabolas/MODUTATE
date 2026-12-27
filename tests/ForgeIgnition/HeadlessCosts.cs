@@ -7,6 +7,47 @@ public sealed partial class HeadlessMatch
 {
     private Func<JValue,JValue,JValue[],int,JValue[]?>? chooseSacrificeCost;
 
+    private Func<JValue,string[],int>? chooseForageMode;
+
+    // Pinned CostForage.canPay (M6353). The VM owns doListPayment (M6357),
+    // including replacement effects, zone events and the Forage trigger. This
+    // visitor only selects one permitted payment set. Never mix the two zones.
+    private JValue ForageDecision(JValue cost,JValue sa,JValue payer,bool effect)
+    {
+        if(!CanPayPart(cost,sa,payer,effect))return default;
+        JValue ZoneView(string zone)=>C(payer,"getCardsIn",
+            "(Lforge/game/zone/ZoneType;)Lforge/game/card/CardCollectionView;",g.Enum("forge/game/zone/ZoneType",zone));
+        JValue Allowed(string predicate)=>S("forge/game/card/CardPredicates",predicate,
+            "(Lforge/game/spellability/SpellAbility;Z)Ljava/util/function/Predicate;",sa,JValue.I(effect?1:0));
+        var yard=S("forge/game/card/CardLists","filter",
+            "(Ljava/lang/Iterable;Ljava/util/function/Predicate;)Lforge/game/card/CardCollection;",
+            ZoneView("Graveyard"),Allowed("canExiledBy"));
+        var food=S("forge/game/card/CardLists","filter",
+            "(Ljava/lang/Iterable;Ljava/util/function/Predicate;Ljava/util/function/Predicate;)Lforge/game/card/CardCollection;",
+            ZoneView("Battlefield"),S("forge/game/card/CardPredicates","isType",
+                "(Ljava/lang/String;)Ljava/util/function/Predicate;",g.S("Food")),Allowed("canBeSacrificedBy"));
+        var modes=new List<(string Label,JValue Cards,int Count)>();
+        if(Items(yard).Length>=3)modes.Add(("forage:exile-three",yard,3));
+        if(Items(food).Length>=1)modes.Add(("forage:sacrifice-food",food,1));
+        if(modes.Count==0)throw new HostDecisionGap("CostForage inconsistent payable domain");
+        if(effect)modes.Add(("forage:decline",default,0));
+        string[] labels=modes.Select(m=>m.Label).ToArray();
+        int index=chooseForageMode?.Invoke(payer,labels)??tape.Choose("forage payment",labels);
+        var mode=modes[index];
+        if(mode.Count==0)return default;
+        var ctrl=C(payer,"getController","()Lforge/game/player/PlayerController;");
+        var chosen=C(ctrl,"chooseCardsForCost",
+            "(Lforge/game/card/CardCollectionView;Lforge/game/spellability/SpellAbility;Lforge/game/cost/CostPartWithList;IZLjava/lang/String;)Lforge/game/card/CardCollectionView;",
+            mode.Cards,sa,cost,JValue.I(mode.Count),JValue.I(0),g.S(mode.Label));
+        if(chosen.Reference==null)throw new HostDecisionGap("CostForage incomplete payment");
+        var paid=Items(chosen);
+        var offered=Items(mode.Cards);
+        if(paid.Length!=mode.Count || paid.Select(c=>c.Reference).Distinct().Count()!=mode.Count ||
+                paid.Any(c=>!offered.Any(x=>ReferenceEquals(c.Reference,x.Reference))))
+            throw new HostDecisionGap("CostForage illegal payment");
+        return S("forge/game/cost/PaymentDecision","card","(Ljava/lang/Iterable;)Lforge/game/cost/PaymentDecision;",chosen);
+    }
+
     private JValue DrawCostDecision(JValue cost,JValue ability,JValue payer,bool effect)
     {
         var players=C(cost,"getPotentialPlayers","(Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Lforge/game/player/PlayerCollection;",payer,ability);

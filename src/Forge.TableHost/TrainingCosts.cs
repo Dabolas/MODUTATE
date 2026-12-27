@@ -1,0 +1,122 @@
+using Planeswalker.ForgeAot;
+
+public sealed partial class HeadlessMatch
+{
+    HashSet<JObject>? trainingReservedTaps;
+
+    bool TrainingReductionMana(JValue due,JValue spell,int seat,IEnumerable<KeyValuePair<JValue,JValue>> selected)
+    {
+        var previous=trainingReservedTaps;
+        try{
+            trainingReservedTaps=new HashSet<JObject>(selected.Select(p=>p.Key.Reference!));
+            return TrainingPay(due,spell,default,true,false,seat);
+        }finally{trainingReservedTaps=previous;}
+    }
+
+    // The engine pays mana before some additional tap costs. Quote a legal
+    // disjoint set of payment resources first, then commit the mana step
+    // using the same reservation. The actual tap cost remains Forge's job.
+    bool TrainingPay(JValue due,JValue spell,JValue matrix,bool quote,bool effect,int seat)
+    {
+        if(effect||!B(spell,"isSpell")||B(due,"isPaid"))
+            return PayFromTable(due,spell,matrix,quote,effect,seat);
+        var cost=C(spell,"getPayCosts","()"+ManaCostObject);
+        if(cost.Reference==null)return PayFromTable(due,spell,matrix,quote,effect,seat);
+        var taps=Items(C(cost,"getCostParts","()Ljava/util/List;")).Where(part=>
+            g.Rt.IsInstance(part.Reference!,"forge/game/cost/CostTapType")).ToArray();
+        if(taps.Length==0)return PayFromTable(due,spell,matrix,quote,effect,seat);
+        var host=C(spell,"getHostCard","()"+BotCard);
+        var reserve=new List<(JValue[] Options,int Count)>();
+        foreach(var tap in taps){
+            var type=OptionalText(C(tap,"getType","()Ljava/lang/String;"));
+            if(type.Contains("+withTotalPowerGE")||type.Contains(".sharesCreatureTypeWith")||
+               type=="OriginalHost"||OptionalText(C(tap,"getAmount","()Ljava/lang/String;"))=="Any")
+                throw new HostDecisionGap("compound tap-mana reservation requires constrained subset");
+            int count=C(tap,"getAbilityAmount","(Lforge/game/spellability/SpellAbility;)I",spell).Int;
+            var choices=TapCostCandidates(tap,spell,g.Players[seat],host,type);
+            if(count<0||count>choices.Length)return false;
+            reserve.Add((choices,count));
+        }
+        var previous=trainingReservedTaps;
+        var locked=previous==null?new HashSet<JObject>():new HashSet<JObject>(previous);
+        bool Search(int part,int start,int count){
+            if(part==reserve.Count){
+                if(!PayFromTable(due,spell,matrix,true,effect,seat))return false;
+                return true;
+            }
+            if(count==0)return Search(part+1,0,part+1<reserve.Count?reserve[part+1].Count:0);
+            var cards=reserve[part].Options;
+            for(int i=start;i<=cards.Length-count;i++){
+                if(!locked.Add(cards[i].Reference!))continue;
+                if(Search(part,i+1,count-1))return true;
+                locked.Remove(cards[i].Reference!);
+            }
+            return false;
+        }
+        try{
+            trainingReservedTaps=locked;
+            if(!Search(0,0,reserve[0].Count))return false;
+            return quote || PayFromTable(due,spell,matrix,false,effect,seat);
+        }finally{trainingReservedTaps=previous;}
+    }
+
+    // A target-sensitive raise must be priced twice: while offering the
+    // spell and while presenting its real targets. Keep cheap alternatives.
+    JValue[] TrainingAffordableTargets(JValue spell,JValue[] options)
+    {
+        var host=C(spell,"getHostCard","()"+BotCard);
+        bool raises=Items(C(host,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")).Any(s=>
+            C(s,"checkMode","(Lforge/game/staticability/StaticAbilityMode;)Z",
+              g.Enum("forge/game/staticability/StaticAbilityMode","RaiseCost")).Int!=0 &&
+            C(s,"hasParam","(Ljava/lang/String;)Z",g.S("ValidTarget")).Int!=0);
+        if(!raises)return options;
+        int seat=Seat(C(spell,"getActivatingPlayer","()"+BotPlayer));
+        if(seat is <0 or >1)throw new HostDecisionGap("missing payer for costed targets");
+        var targets=C(spell,"getTargets","()Lforge/game/spellability/TargetChoices;");
+        bool Fund(JValue candidate){
+            if(C(targets,"add","(Lforge/game/GameObject;)Z",candidate).Int==0)return false;
+            try{return CanFundVariant(spell,seat);}
+            finally{
+                if(C(targets,"remove","(Ljava/lang/Object;)Z",candidate).Int==0)
+                    throw new HostDecisionGap("costed target rollback failed");
+            }
+        }
+        JValue[] Quote()=>options.Where(Fund).ToArray();
+        return checkingActions?Quote():CastingProbe(Quote);
+    }
+
+    KeyValuePair<JValue,JValue>[] TrainingReductionPlan(int seat,KeyValuePair<JValue,JValue>[][] plans)
+    {
+        if(checkingActions||plans.Length==1)return plans[0];
+        string LabelPlan(KeyValuePair<JValue,JValue>[] plan)=>plan.Length==0?"mana only":
+            string.Join(";",plan.Select(item=>TrainingCardLabel(seat,item.Key)+"="+g.Rt.InspectEnumName(item.Value)));
+        var menu=plans.Select(LabelPlan).ToArray();
+        return plans[TrainingAsk(seat,"chooseCardsForConvokeOrImprovise","PayCosts",menu,1,1,[0])[0]];
+    }
+
+    int TrainingForageMode(JValue payer,string[] options)
+    {
+        int seat=Seat(payer);
+        if(seat is <0 or >1 || options.Length==0)throw new HostDecisionGap("invalid forage seat/domain");
+        if(checkingActions)return 0; // dry quote only, no policy/RNG/ledger advancement
+        return TrainingAsk(seat,"CostForage","PayCosts",options,1,1,[0])[0];
+    }
+
+    JValue TrainingCostCards(int seat,JValue[] args)
+    {
+        var legal=Items(args[0]);
+        int count=args[3].Int;
+        if(count<0||args[4].Int is <0 or >1)throw new HostDecisionGap("invalid chooseCardsForCost bounds");
+        if(count>legal.Length)return default;
+        if(legal.Any(x=>x.Reference==null || !g.Rt.IsInstance(x.Reference,"forge/game/card/Card")) ||
+                legal.Select(x=>x.Reference).Distinct().Count()!=legal.Length)
+            throw new HostDecisionGap("invalid chooseCardsForCost domain");
+        // Optional means null OR exactly count distinct offers. A [0,count]
+        // menu would allow underpayment. Labels use the existing visibility gate.
+        if(args[4].Int!=0 && TrainingAsk(seat,"chooseCardsForCost","Confirm",["no","yes"],1,1,[1])[0]==0)
+            return default;
+        var labels=legal.Select(c=>"cost:"+TrainingCardLabel(seat,c)).ToArray();
+        var selected=TrainingAsk(seat,"chooseCardsForCost","PayCosts",labels,count,count,Enumerable.Range(0,count).ToArray());
+        return Cards(selected.Select(i=>legal[i]));
+    }
+}

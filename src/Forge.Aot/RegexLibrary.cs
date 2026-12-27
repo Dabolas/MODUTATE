@@ -9,10 +9,12 @@ namespace Planeswalker.ForgeAot
         private sealed class PatternValue
         {internal readonly Regex Regex;internal readonly bool AsciiOnly;internal PatternValue(Regex regex,bool asciiOnly=false){Regex=regex;AsciiOnly=asciiOnly;}}
         private sealed class MatcherValue
-        {internal readonly Regex Regex;internal readonly string Input;internal Match? Current;internal int At,AppendPosition;internal MatcherValue(Regex regex,string input){Regex=regex;Input=input;}}
+        {internal readonly Regex Regex;internal readonly string Input;internal Match? Current;internal int At,AppendPosition,Version;internal MatcherValue(Regex regex,string input){Regex=regex;Input=input;}}
         private void InstallRegex()
         {
-            NativeClass("java/util/regex/Pattern");NativeClass("java/util/regex/Matcher");
+            NativeClass("java/util/regex/Pattern");
+            NativeClass("java/util/regex/MatchResult");
+            NativeClass("java/util/regex/Matcher","java/lang/Object","java/util/regex/MatchResult");
             StandardBind("java/util/regex/Matcher","quoteReplacement","(Ljava/lang/String;)Ljava/lang/String;",(r,s,a)=>{
                 string literal=r.Text(a[0]);
                 string quoted=literal.Replace("\\","\\\\").Replace("$","\\$");
@@ -20,7 +22,7 @@ namespace Planeswalker.ForgeAot
             });
             foreach(string buffer in new[]{"StringBuffer","StringBuilder"})
             {
-                StandardBind("java/util/regex/Matcher","appendReplacement","(Ljava/lang/"+buffer+";Ljava/lang/String;)Ljava/util/regex/Matcher;",(r,s,a)=>{var m=r.HostPayload<MatcherValue>(s);var match=r.CurrentMatch(s);var b=r.HostPayload<StringBuilder>(a[0]);b.Append(m.Input,m.AppendPosition,match.Index-m.AppendPosition);b.Append(r.JavaReplacement(match,r.Text(a[1])));m.AppendPosition=match.Index+match.Length;return Done(s);});
+                StandardBind("java/util/regex/Matcher","appendReplacement","(Ljava/lang/"+buffer+";Ljava/lang/String;)Ljava/util/regex/Matcher;",(r,s,a)=>{var m=r.HostPayload<MatcherValue>(s);var match=r.CurrentMatch(s);var b=r.HostPayload<StringBuilder>(a[0]);b.Append(m.Input,m.AppendPosition,match.Index-m.AppendPosition);b.Append(r.JavaReplacement(match,r.Text(a[1])));m.AppendPosition=match.Index+match.Length;m.Version++;return Done(s);});
                 StandardBind("java/util/regex/Matcher","appendTail","(Ljava/lang/"+buffer+";)Ljava/lang/"+buffer+";",(r,s,a)=>{var m=r.HostPayload<MatcherValue>(s);r.HostPayload<StringBuilder>(a[0]).Append(m.Input,m.AppendPosition,m.Input.Length-m.AppendPosition);return Done(a[0]);});
             }
             StandardBind("java/lang/String","replaceFirst","(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",(r,s,a)=>{var pattern=r.HostPayload<PatternValue>(r.Pattern(a[0],0));string input=r.Text(s),replacement=r.Text(a[1]);if(pattern.AsciiOnly)AssertAscii(input);return Done(JValue.R(r.NewString(pattern.Regex.Replace(input,m=>r.JavaReplacement(m,replacement),1))));});
@@ -35,14 +37,44 @@ namespace Planeswalker.ForgeAot
             StandardBind("java/util/regex/Pattern","split","(Ljava/lang/CharSequence;)[Ljava/lang/String;",(r,s,a)=>Done(r.SplitJava(r.CharSequence(a[0]),r.HostPayload<PatternValue>(s),0)));
             StandardBind("java/util/regex/Pattern","matcher","(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;",(r,s,a)=>{var pattern=r.HostPayload<PatternValue>(s);string input=r.Text(a[0]);if(pattern.AsciiOnly)AssertAscii(input);return Done(JValue.R(r.HostObject("java/util/regex/Matcher",new MatcherValue(pattern.Regex,input))));});
             StandardBind("java/util/regex/Matcher","find","()Z",(r,s,a)=>
-            {var m=r.HostPayload<MatcherValue>(s);if(m.At>m.Input.Length)return Done(JValue.I(0));m.Current=m.Regex.Match(m.Input,m.At);if(!m.Current.Success){m.At=m.Input.Length+1;return Done(JValue.I(0));}m.At=m.Current.Index+Math.Max(1,m.Current.Length);return Done(JValue.I(1));});
+            {var m=r.HostPayload<MatcherValue>(s);m.Version++;if(m.At>m.Input.Length){m.Current=null;return Done(JValue.I(0));}m.Current=m.Regex.Match(m.Input,m.At);if(!m.Current.Success){m.At=m.Input.Length+1;return Done(JValue.I(0));}m.At=m.Current.Index+Math.Max(1,m.Current.Length);return Done(JValue.I(1));});
             StandardBind("java/util/regex/Matcher","matches","()Z",(r,s,a)=>
-            {var m=r.HostPayload<MatcherValue>(s);m.Current=new Regex("\\A(?:"+m.Regex+ ")\\z",m.Regex.Options,TimeSpan.FromMilliseconds(250)).Match(m.Input);return Done(JValue.I(m.Current.Success?1:0));});
+            {var m=r.HostPayload<MatcherValue>(s);m.Version++;m.Current=new Regex("\\A(?:"+m.Regex+ ")\\z",m.Regex.Options,TimeSpan.FromMilliseconds(250)).Match(m.Input);return Done(JValue.I(m.Current.Success?1:0));});
             StandardBind("java/util/regex/Matcher","group","()Ljava/lang/String;",(r,s,a)=>Done(r.MatchGroupValue(s,0)));
-            StandardBind("java/util/regex/Matcher","replaceAll","(Ljava/lang/String;)Ljava/lang/String;",(r,s,a)=>{var matcher=r.HostPayload<MatcherValue>(s);string replacement=r.Text(a[0]);matcher.At=0;matcher.Current=null;string result=matcher.Regex.Replace(matcher.Input,m=>r.JavaReplacement(m,replacement));matcher.At=matcher.Input.Length+1;return Done(JValue.R(r.NewString(result)));});
+            StandardBind("java/util/regex/Matcher","replaceAll","(Ljava/lang/String;)Ljava/lang/String;",(r,s,a)=>{var matcher=r.HostPayload<MatcherValue>(s);string replacement=r.Text(a[0]);matcher.Version++;matcher.At=0;matcher.Current=null;string result=matcher.Regex.Replace(matcher.Input,m=>r.JavaReplacement(m,replacement));matcher.At=matcher.Input.Length+1;return Done(JValue.R(r.NewString(result)));});
+            StandardBind("java/util/regex/Matcher","replaceAll","(Ljava/util/function/Function;)Ljava/lang/String;",
+                (r,s,a)=>Done(r.ReplaceAllFunction(s,a[0])));
             StandardBind("java/util/regex/Matcher","group","(I)Ljava/lang/String;",(r,s,a)=>Done(r.MatchGroupValue(s,a[0].Int)));
             StandardBind("java/util/regex/Matcher","start","()I",(r,s,a)=>Done(JValue.I(r.CurrentMatch(s).Index)));
             StandardBind("java/util/regex/Matcher","end","()I",(r,s,a)=>{var m=r.CurrentMatch(s);return Done(JValue.I(m.Index+m.Length));});
+        }
+        private JValue ReplaceAllFunction(JValue receiver,JValue function)
+        {
+            NonNull(function);
+            var m=HostPayload<MatcherValue>(receiver);
+            m.Version++;
+            m.Current=null;
+            m.At=m.AppendPosition=0;
+            var result=new StringBuilder();
+            // The generated lambda casts its argument to MatchResult, then calls
+            // group() on the live matcher. Each callback may inspect this match.
+            for(var current=m.Regex.Match(m.Input);current.Success;current=current.NextMatch())
+            {
+                m.Current=current;
+                m.At=current.Index+Math.Max(1,current.Length);
+                int version=++m.Version;
+                var replacement=InlineCall("java/util/function/Function","apply",
+                    "(Ljava/lang/Object;)Ljava/lang/Object;",function,new[]{receiver},"invokeinterface");
+                if(m.Version!=version)throw Fault("java/util/ConcurrentModificationException");
+                if(NonNull(replacement).ClassName!="java/lang/String")throw Fault("java/lang/ClassCastException");
+                result.Append(m.Input,m.AppendPosition,current.Index-m.AppendPosition);
+                result.Append(JavaReplacement(current,Text(replacement)));
+                m.AppendPosition=current.Index+current.Length;
+            }
+            m.Current=null;
+            m.At=m.Input.Length+1;
+            result.Append(m.Input,m.AppendPosition,m.Input.Length-m.AppendPosition);
+            return JValue.R(NewString(result.ToString()));
         }
         private Match CurrentMatch(JValue receiver)
         {var m=HostPayload<MatcherValue>(receiver).Current;if(m==null||!m.Success)throw Fault("java/lang/IllegalStateException");return m;}

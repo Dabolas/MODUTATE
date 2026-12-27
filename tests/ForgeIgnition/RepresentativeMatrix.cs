@@ -108,13 +108,35 @@ public sealed partial class HeadlessMatch
                 victim=Zone(0,"Battlefield").First(c=>B(c,"isToken"));
             }
             var parameters=S("forge/game/ability/AbilityKey","newMap","()Ljava/util/EnumMap;");
+            int id=C(victim,"getId","()I").Int;
+            bool tokenExiled=false;
             if(branch=="discard")C(g.Players[0],"discard","(Lforge/game/card/Card;Lforge/game/spellability/SpellAbility;ZLjava/util/Map;)Lforge/game/card/Card;",victim,sa,JValue.I(1),parameters);
             else if(branch=="lethal"){Deal(victim,2);g.Sba();}
-            else C(g.Action,"sacrifice","(Ljava/lang/Iterable;Lforge/game/spellability/SpellAbility;ZLjava/util/Map;)Lforge/game/card/CardCollection;",Cards([victim]),sa,JValue.I(1),parameters);
-            int id=C(victim,"getId","()I").Int;
+            else {
+                // Direct calls bypass the resolving effect that normally supplies
+                // the last known state. Capture it after creating the victim.
+                var zones=g.New("forge/game/card/CardZoneTable","(Lforge/game/card/CardCollectionView;Lforge/game/card/CardCollectionView;)V",
+                    C(g.Game,"copyLastStateBattlefield","()Lforge/game/card/CardCollectionView;"),
+                    C(g.Game,"copyLastStateGraveyard","()Lforge/game/card/CardCollectionView;"));
+                S("forge/game/ability/AbilityKey","addCardZoneTableParams","(Ljava/util/Map;Lforge/game/card/CardZoneTable;)V",parameters,zones);
+                C(g.Action,"sacrifice","(Ljava/lang/Iterable;Lforge/game/spellability/SpellAbility;ZLjava/util/Map;)Lforge/game/card/CardCollection;",Cards([victim]),sa,JValue.I(1),parameters);
+                if(branch=="token"){
+                    // Zone.add sets a token's destination but intentionally omits
+                    // nonbattlefield tokens from its persistent card list. Assert
+                    // the actual zone transition for this token, before triggers.
+                    JValue MovedTo(string to)=>C(zones,"get","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                        g.Enum("forge/game/zone/ZoneType","Battlefield"),g.Enum("forge/game/zone/ZoneType",to));
+                    bool Moved(string to){
+                        var moved=MovedTo(to);
+                        return moved.Reference!=null && Items(moved).Any(x=>B(x,"isToken") && C(x,"getId","()I").Int==id);
+                    }
+                    tokenExiled=Moved("Exile")&&!Moved("Graveyard");
+                }
+                C(zones,"triggerChangesZoneAll","(Lforge/game/Game;Lforge/game/spellability/SpellAbility;)V",g.Game,sa);
+            }
             bool Exists(string zone)=>Zone(0,zone).Any(c=>C(c,"getId","()I").Int==id);
-            verify(Exists("Exile")&&!Exists("Graveyard"),branch+" moved object to exile");
-            if(branch=="token"){g.Sba();verify(!Exists("Exile")&&!Exists("Graveyard"),"Exiled token ceased to exist at SBA");}
+            verify((branch=="token"?tokenExiled:Exists("Exile"))&&!Exists("Graveyard"),branch+" moved object to exile");
+            if(branch=="token"){g.Sba();verify(!Exists("Battlefield")&&!Exists("Exile")&&!Exists("Graveyard"),"Exiled token ceased to exist at SBA");}
             break;}
         case "Arc Lightning":{
             int[] amounts=branch.Split('+').Select(int.Parse).ToArray();

@@ -43,6 +43,20 @@ namespace Planeswalker.ForgeAot
         private void InstallMultimaps()
         {
             InstallMultimapAsMap();
+            // Guava's typed overload is a checked view, never a copy. Preserve
+            // collections, key removal and concurrent mutation checks.
+            StandardBind("com/google/common/collect/Multimaps","asMap",
+                "(Lcom/google/common/collect/ListMultimap;)Ljava/util/Map;",
+                (r,s,a)=>Done(r.InlineCall("com/google/common/collect/ListMultimap",
+                    "asMap","()Ljava/util/Map;",a[0],Array.Empty<JValue>())));
+            StandardBind("com/google/common/math/IntMath","isPrime","(I)Z",(r,s,a)=>{
+                int n=a[0].Int;
+                if(n<0)throw r.Fault("java/lang/IllegalArgumentException");
+                if(n<2)return Done(JValue.I(0));
+                if((n&1)==0)return Done(JValue.I(n==2?1:0));
+                for(int d=3;d<=n/d;d+=2)if(n%d==0)return Done(JValue.I(0));
+                return Done(JValue.I(1));
+            });
             InstallImmutableMultimapIndex();
             StandardBind("com/google/common/collect/Multimaps","invertFrom","(Lcom/google/common/collect/Multimap;Lcom/google/common/collect/Multimap;)Lcom/google/common/collect/Multimap;",(r,s,a)=>{var entries=r.InlineCall("com/google/common/collect/Multimap","entries","()Ljava/util/Collection;",a[0],Array.Empty<JValue>());foreach(var entry in r.ListItems(entries)){var key=r.InlineCall("java/util/Map$Entry","getKey","()Ljava/lang/Object;",entry,Array.Empty<JValue>());var value=r.InlineCall("java/util/Map$Entry","getValue","()Ljava/lang/Object;",entry,Array.Empty<JValue>());r.InlineCall("com/google/common/collect/Multimap","put","(Ljava/lang/Object;Ljava/lang/Object;)Z",a[1],new[]{value,key});}return Done(a[1]);});
             const string builder="com/google/common/collect/MultimapBuilder",keys=builder+"$MultimapBuilderWithKeys",list=builder+"$ListMultimapBuilder",set=builder+"$SetMultimapBuilder";

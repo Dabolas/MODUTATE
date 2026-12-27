@@ -207,6 +207,7 @@ public sealed partial class HeadlessMatch
         if(optional&&tape.Choose(kind+" optional",["decline","choose"])==0)return [];
         return Subset(kind,legal,Math.Min(min,legal.Length),Math.Min(max,legal.Length));
     }
+    private Func<JValue,JValue[],JValue[]>? costedSpellTargets { get;set; }
     private bool SelectTargets(JValue ability)=>SelectTargets(ability,null,default,[]);
     private bool SelectTargets(JValue ability,int? fixedCount,JValue filter,int[] allocations,int? maximumCount=null,
         Func<string,int,int,int>? chooseNumber=null,Func<string,JValue[],JValue>? chooseTarget=null)
@@ -252,6 +253,9 @@ public sealed partial class HeadlessMatch
                     (g.Rt.IsInstance(c.Reference!,"forge/game/spellability/SpellAbility")
                         ?stackAllowed&&C(sa,"canTargetSpellAbility","(Lforge/game/spellability/SpellAbility;)Z",c).Int!=0
                         :C(sa,"canTarget","(Lforge/game/GameObject;)Z",c).Int!=0)).ToArray();
+                if(costedSpellTargets is not null && ReferenceEquals(sa.Reference,ability.Reference) &&
+                    min==1 && max==1 && !divide && filter.Reference==null &&
+                    B(sa,"isSpell") && !B(sa,"isCopied"))legal=costedSpellTargets(sa,legal);
                 if(legal.Length==0)return false;
                 var target=chooseTarget!=null?chooseTarget("选择目标 · "+Label(sa),legal):
                     botTarget?chooseBotTarget!(sa,legal):Pick("target "+Label(sa),legal);
@@ -568,6 +572,9 @@ public sealed partial class HeadlessMatch
         if(B(sa,"isSpell")){var card=C(sa,"getHostCard","()Lforge/game/card/Card;");C(card,"setCastSA","(Lforge/game/spellability/SpellAbility;)V",sa);var moved=C(g.Action,"moveToStack","(Lforge/game/card/Card;Lforge/game/spellability/SpellAbility;)Lforge/game/card/Card;",card,sa);C(sa,"setHostCard","(Lforge/game/card/Card;)V",moved);}
         Enqueue(sa);return true;
     }
+    // Optional TableHost hook. This shared file also builds in standalone
+    // ForgeIgnition, where no training controller or IPC transport exists.
+    private Action<int>? confirmTrainingGift { get;set; }
     private bool costVisitorInstalled;
     private JValue CostVisitor(JValue player,JValue ability,bool effect)
     {
@@ -579,7 +586,26 @@ public sealed partial class HeadlessMatch
             foreach(var method in g.Rt.Program.Classes["forge/game/cost/ICostVisitor"].Methods.Values.Where(m=>m.Name=="visit"))
             {
                 if(new[]{"CostDraw","CostDamage","CostEnlist","CostMill","CostTapType","CostPutCounter","CostPayEnergy","CostPayLife","CostRemoveCounter","CostDiscard","CostSacrifice","CostReturn","CostExile","CostUnattach","CostChooseColor","CostExert","CostRemoveAnyCounter","CostReveal"}.Any(part=>method.Descriptor=="(Lforge/game/cost/"+part+";)Ljava/lang/Object;"))continue;
-                if(new[]{"CostBehold","CostBeholdExile","CostPutCardToLib"}.Any(part=>method.Descriptor=="(Lforge/game/cost/"+part+";)Ljava/lang/Object;"))continue;
+                if(new[]{"CostForage","CostBehold","CostBeholdExile","CostPutCardToLib"}.Any(part=>method.Descriptor=="(Lforge/game/cost/"+part+";)Ljava/lang/Object;"))continue;
+                if(method.Descriptor=="(Lforge/game/cost/CostPromiseGift;)Ljava/lang/Object;"){
+                    // The optional-cost menu already selected the promise. M6487
+                    // needs exactly one player, not a numeric payment or another
+                    // confirm. Never assign the gift directly on the host card.
+                    g.Rt.Bind(type,"visit",method.Descriptor,(r,s,a)=>{
+                        var payer=r.GetField(s,"forge/game/cost/CostDecisionMakerBase","player","Lforge/game/player/Player;");
+                        var sa=r.GetField(s,"forge/game/cost/CostDecisionMakerBase","ability","Lforge/game/spellability/SpellAbility;");
+                        int seat=Seat(payer);
+                        if(confirmTrainingGift==null || seat is <0 or >1 || sa.Reference==null || B(s,"isEffect") ||
+                            !CanPayPart(a[0],sa,payer,false))throw new HostDecisionGap("unsupported gift scope");
+                        var legal=Items(C(a[0],"getPotentialPlayers","(Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Lforge/game/player/PlayerCollection;",payer,sa));
+                        if(legal.Length!=1 || !ReferenceEquals(legal[0].Reference,g.Players[1-seat].Reference))
+                            throw new HostDecisionGap("invalid gift recipient domain");
+                        if(!checkingActions)confirmTrainingGift(seat);
+                        return JHostResult.Complete(S("forge/game/cost/PaymentDecision","players",
+                            "(Ljava/util/List;)Lforge/game/cost/PaymentDecision;",g.Rt.ListOf(legal)));
+                    });
+                    continue;
+                }
                 if(method.Descriptor=="(Lforge/game/cost/CostRevealChosen;)Ljava/lang/Object;"){
                     g.Rt.Bind(type,"visit",method.Descriptor,(r,s,a)=>JHostResult.Complete(S("forge/game/cost/PaymentDecision","number","(I)Lforge/game/cost/PaymentDecision;",JValue.I(1))));
                     continue;
@@ -591,6 +617,9 @@ public sealed partial class HeadlessMatch
             foreach(string part in new[]{"CostChooseColor","CostExert","CostRemoveAnyCounter","CostReveal","CostBehold","CostBeholdExile","CostPutCardToLib"})
                 g.Rt.Bind(type,"visit","(Lforge/game/cost/"+part+";)Ljava/lang/Object;",(r,s,a)=>JHostResult.Complete(
                     AdditionalCostDecision(part,a[0],r.GetField(s,"forge/game/cost/CostDecisionMakerBase","ability","Lforge/game/spellability/SpellAbility;"),r.GetField(s,"forge/game/cost/CostDecisionMakerBase","player","Lforge/game/player/Player;"),B(s,"isEffect"))));
+            g.Rt.Bind(type,"visit","(Lforge/game/cost/CostForage;)Ljava/lang/Object;",(r,s,a)=>JHostResult.Complete(
+                ForageDecision(a[0],r.GetField(s,"forge/game/cost/CostDecisionMakerBase","ability","Lforge/game/spellability/SpellAbility;"),
+                    r.GetField(s,"forge/game/cost/CostDecisionMakerBase","player","Lforge/game/player/Player;"),B(s,"isEffect"))));
             g.Rt.Bind(type,"visit","(Lforge/game/cost/CostMill;)Ljava/lang/Object;",(r,s,a)=>JHostResult.Complete(MillDecision(a[0],r.GetField(s,"forge/game/cost/CostDecisionMakerBase","ability","Lforge/game/spellability/SpellAbility;"),r.GetField(s,"forge/game/cost/CostDecisionMakerBase","player","Lforge/game/player/Player;"),B(s,"isEffect"))));
             g.Rt.Bind(type,"visit","(Lforge/game/cost/CostDraw;)Ljava/lang/Object;",(r,s,a)=>JHostResult.Complete(DrawCostDecision(a[0],r.GetField(s,"forge/game/cost/CostDecisionMakerBase","ability","Lforge/game/spellability/SpellAbility;"),r.GetField(s,"forge/game/cost/CostDecisionMakerBase","player","Lforge/game/player/Player;"),B(s,"isEffect"))));
             g.Rt.Bind(type,"visit","(Lforge/game/cost/CostEnlist;)Ljava/lang/Object;",(r,s,a)=>JHostResult.Complete(EnlistDecision(r.GetField(s,"forge/game/cost/CostDecisionMakerBase","player","Lforge/game/player/Player;"))));

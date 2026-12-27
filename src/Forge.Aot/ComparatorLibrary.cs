@@ -10,6 +10,10 @@ namespace Planeswalker.ForgeAot
         private void InstallComparators()
         {
             InstallComparisonChain();
+            StandardBind("java/util/Map$Entry","comparingByValue","(Ljava/util/Comparator;)Ljava/util/Comparator;",(r,s,a)=>{
+                r.NonNull(a[0]);
+                return Done(JValue.R(r.HostObject("java/util/Comparator",new JavaComparator{EntryValue=true,Before=a[0]})));
+            });
             StandardBind("org/apache/commons/lang3/ObjectUtils","compare","(Ljava/lang/Comparable;Ljava/lang/Comparable;)I",(r,s,a)=>Done(JValue.I(ReferenceEquals(a[0].Reference,a[1].Reference)?0:a[0].Reference==null?-1:a[1].Reference==null?1:r.CompareNative(a[0],a[1]))));
             StandardBind("java/util/Map$Entry","comparingByValue","()Ljava/util/Comparator;",(r,s,a)=>Done(JValue.R(r.HostObject("java/util/Comparator",new JavaComparator{EntryValue=true}))));
             StandardBind("java/util/Map$Entry","comparingByKey","()Ljava/util/Comparator;",(r,s,a)=>Done(JValue.R(r.HostObject("java/util/Comparator",new JavaComparator{EntryKey=true}))));
@@ -26,7 +30,13 @@ namespace Planeswalker.ForgeAot
             {
                 if(r.NonNull(s).Payload is AsciiCaseComparator){var x=r.Text(a[0]);var y=r.Text(a[1]);AssertAscii(x);AssertAscii(y);return Done(JValue.I(string.Compare(x,y,StringComparison.OrdinalIgnoreCase)));}
                 var cmp=r.HostPayload<JavaComparator>(s);var xval=cmp.Reverse?a[1]:a[0];var yval=cmp.Reverse?a[0]:a[1];
-                if(cmp.EntryValue||cmp.EntryKey){var x=r.InlineCall("java/util/Map$Entry",cmp.EntryKey?"getKey":"getValue","()Ljava/lang/Object;",xval,Array.Empty<JValue>());var y=r.InlineCall("java/util/Map$Entry",cmp.EntryKey?"getKey":"getValue","()Ljava/lang/Object;",yval,Array.Empty<JValue>());return Done(JValue.I(r.CompareNative(x,y)));}
+                if(cmp.EntryValue||cmp.EntryKey){
+                    string accessor=cmp.EntryKey?"getKey":"getValue";
+                    xval=r.InlineCall("java/util/Map$Entry",accessor,"()Ljava/lang/Object;",xval,Array.Empty<JValue>());
+                    yval=r.InlineCall("java/util/Map$Entry",accessor,"()Ljava/lang/Object;",yval,Array.Empty<JValue>());
+                    if(cmp.Before.Reference==null)return Done(JValue.I(r.CompareNative(xval,yval)));
+                    // Schedule the supplied comparator through the usual VM chain below.
+                }
                 if(cmp.Before.Reference!=null)
                 {
                     var chain=new JMethod(-103,"java/lang/Object","<comparator-chain>","()I",8,0,4,Array.Empty<JHandler>(),(t,f)=>
