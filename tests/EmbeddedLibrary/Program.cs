@@ -3,6 +3,8 @@ using Planeswalker.ForgeConsole;
 var root = args.Length == 0 ? Directory.GetCurrentDirectory() : Path.GetFullPath(args[0]);
 var db = new CardDatabase();
 foreach (var _ in CardDatabase.Mount(path => File.ReadAllBytes(Path.Combine(root, "data/forge", path)), db)) { }
+PlayBoosterChecks.Run(db);
+if (args.Skip(1).Contains("--boosters-only")) return 0;
 var types = File.ReadAllBytes(Path.Combine(root, "src/Forge.ConsoleHost/Data/TypeLists.txt"));
 var messages = File.ReadAllBytes(Path.Combine(root, "data/runtime/en-US.properties"));
 foreach (int seed in new[] { 6142, 6157 })

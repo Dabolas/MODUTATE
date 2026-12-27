@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Cards/ilsensine.txt" LogicalName="Planeswalker.Cards.Ilsensine" />
+    <EmbeddedResource Include="Cards/boosters.json" LogicalName="Planeswalker.Cards.Boosters" />
     <InternalsVisibleTo Include="EmbeddedLibrary"/>
     <ProjectReference Include="../../migration/forge-aot/Forge.Generated.csproj"/>
     <ProjectReference Include="../Forge.Aot/Forge.Aot.csproj"/>
