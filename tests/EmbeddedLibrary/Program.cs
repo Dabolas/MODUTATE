@@ -1,5 +1,7 @@
 using Planeswalker.ForgeConsole;
 
+TrainingHostChecks.Run();
+if (args.Skip(1).Contains("--training-host-only")) return 0;
 var root = args.Length == 0 ? Directory.GetCurrentDirectory() : Path.GetFullPath(args[0]);
 var db = new CardDatabase();
 foreach (var _ in CardDatabase.Mount(path => File.ReadAllBytes(Path.Combine(root, "data/forge", path)), db)) { }

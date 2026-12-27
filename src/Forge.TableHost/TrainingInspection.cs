@@ -2,7 +2,7 @@ using Planeswalker.ForgeAot;
 
 public sealed partial class HeadlessMatch
 {
-    bool TrainingLookAtTarget(int seat,JValue ability,JValue item,bool dig)
+    bool TrainingLookAtTarget(int seat,JValue ability,JValue item,bool dig,JValue[] domain,JValue[] args)
     {
         if(BotParameter(ability,"NoLooking")!="" || BotParameter(ability,"NoLook")!="")return false;
         int other=1-seat;
@@ -11,11 +11,42 @@ public sealed partial class HeadlessMatch
         bool Targeted(JValue sa)=>Items(S("forge/game/ability/SpellAbilityEffect","getTargetPlayers",
             "("+SpellObject+")Lforge/game/player/PlayerCollection;",sa)).Any(x=>Seat(x)==other);
         if(dig){
+            // Exactly the DigEffect.resolve contract (pc 442 and 2051). A
+            // trigger can grant one temporary choice from another library.
+            // Resolve Defined through Forge and check the actual menu owner.
+            if(BotApi(ability)=="Dig" && BotParameter(ability,"Defined")=="TriggeredTarget" &&
+               BotParameter(ability,"DigNum")=="3"){
+                if(g.Players.Count!=2 || args.Length!=8 || args[1].Int!=1 || args[2].Int!=1 ||
+                   Seat(args[6])!=other)return false;
+                var resolved=Items(S("forge/game/ability/SpellAbilityEffect","getDefinedPlayersOrTargeted",
+                    "("+SpellObject+")Lforge/game/player/PlayerCollection;",ability));
+                if(resolved.Length!=1 || Seat(resolved[0])!=other)return false;
+                return TrainingTriggeredTopThree(key=>BotParameter(ability,key),
+                    key=>C(ability,"hasParam","(Ljava/lang/String;)Z",g.S(key)).Int!=0,
+                    Zone(other,"Library").Take(3).ToArray(),domain,item);
+            }
             // The one-card targeted Dig menu grants this controller a temporary
             // look only at the actual top card, never the remainder of the zone.
             return BotApi(ability)=="Dig" && BotParameter(ability,"DigNum")=="1" &&
                 BotParameter(ability,"ValidTgts")=="Player" && Targeted(ability) &&
                 ReferenceEquals(Zone(other,"Library").FirstOrDefault().Reference,item.Reference);
+        }
+        // RepeatEach temporarily remembers the player whose complete hand was
+        // just revealed. The card must also be one of this source's imprints.
+        if(args.Length==8 && Seat(args[7])==seat && BotApi(ability)=="ChangeZone" &&
+           BotParameter(ability,"DefinedPlayer")=="Remembered" &&
+           BotParameter(ability,"AlreadyRevealed")=="True" &&
+           BotParameter(ability,"Origin")=="Hand" && BotParameter(ability,"Destination")=="Exile" &&
+           BotParameter(ability,"Duration")=="UntilHostLeavesPlay" &&
+           BotParameter(ability,"Chooser")=="You" && BotParameter(ability,"ChangeNum")=="1" &&
+           BotParameter(ability,"ChangeType")=="Creature.IsImprinted"){
+            var source=C(ability,"getHostCard","()"+BotCard);
+            if(source.Reference==null || g.Players.Count!=2 ||
+               C(source,"isRemembered","(Ljava/lang/Object;)Z",g.Players[other]).Int==0 ||
+               C(source,"isRemembered","(Ljava/lang/Object;)Z",g.Players[seat]).Int!=0)return false;
+            return TrainingVisibleImprints(seat,Zone(other,"Hand"),
+                Items(C(source,"getImprintedCards","()Lforge/game/card/CardCollectionView;")),
+                domain,item,trainingKnowledge.Read(seat,Zone),Name,v=>B(v,"isCreature"));
         }
         // A ChangeZone child can pick from the specifically revealed opponent
         // hand. Do not infer permission from the mere presence of hidden cards.
@@ -26,6 +57,45 @@ public sealed partial class HeadlessMatch
             ReferenceEquals(C(root,"getSubAbility","()Lforge/game/spellability/AbilitySub;").Reference,ability.Reference) &&
             Zone(other,"Hand").Any(x=>ReferenceEquals(x.Reference,item.Reference));
     }
+
+    static bool TrainingTriggeredTopThree(Func<string,string> param,Func<string,bool> has,
+        JValue[] top,JValue[] domain,JValue item)
+    {
+        if(param("WithMayLook")!="True" || param("ExileFaceDown")!="True" ||
+           param("DestinationZone")!="Exile" || param("DestinationZone2")!="Graveyard" ||
+           param("ChangeValid")!="Card" || param("SkipReorder")!="True" ||
+           param("RememberChanged")!="True" || has("NoLook") || has("NoLooking") ||
+           has("Random") || has("RandomChange") || has("SourceZone") || has("Chooser") ||
+           has("ValidTgts") || has("ChangeNum"))return false;
+        // Equal names do not grant access to a different physical copy.
+        // The existing dispatch also rejects nulls and duplicate entities.
+        return top.Length is >=1 and <=3 && domain.Length==top.Length &&
+            top.All(x=>x.Reference!=null && domain.Count(v=>ReferenceEquals(v.Reference,x.Reference))==1) &&
+            top.Any(x=>ReferenceEquals(x.Reference,item.Reference));
+    }
+
+    static bool TrainingVisibleImprints(int seat,JValue[] hand,JValue[] imprints,JValue[] domain,
+        JValue item,string[] revealed,Func<JValue,string> name,Func<JValue,bool> creature)
+    {
+        if((uint)seat>1 || item.Reference==null || domain.Length==0 || hand.Length==0)return false;
+        string prefix=(1-seat)+":Hand:";
+        var seen=revealed.Where(label=>label.StartsWith(prefix,StringComparison.Ordinal))
+            .OrderBy(s=>s,StringComparer.Ordinal);
+        // Fail closed on a partial or expired reveal. No new facts are written.
+        if(!seen.SequenceEqual(hand.Select(card=>prefix+name(card)).OrderBy(s=>s,StringComparer.Ordinal)))return false;
+        return domain.Count(v=>ReferenceEquals(item.Reference,v.Reference))==1 &&
+            domain.Select(v=>v.Reference).Distinct().Count()==domain.Length &&
+            domain.All(v=>v.Reference!=null &&
+                hand.Any(card=>ReferenceEquals(card.Reference,v.Reference)) &&
+                imprints.Any(card=>ReferenceEquals(card.Reference,v.Reference)) && creature(v));
+    }
+
+    static bool TrainingClericDraw(int seat,int active,int[] payers,string api,Func<string,string> param)=>
+        (uint)seat<=1 && active==seat && payers.Length==1 && payers[0]==seat &&
+        api=="LoseLife" && param("UnlessPayer")=="You" && param("Defined")=="You" &&
+        param("UnlessCost")=="Draw<1/You>" && param("UnlessSwitched")=="True" &&
+        param("LifeAmount")=="1" && param("ConditionPresent")=="Creature.Cleric" &&
+        param("ConditionDefined")=="TriggeredCardLKICopy" && param("ConditionCompare")=="EQ1";
 
     JValue TrainingName(int seat,JValue[] a)
     {

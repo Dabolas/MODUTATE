@@ -159,7 +159,7 @@ public sealed partial class HeadlessMatch
                             ? g.Rt.InspectEnumName(C(ability,"getApi","()Lforge/game/ability/ApiType;"))=="Dig"
                             : a[1].Reference!=null&&Items(a[1]).Any(z=>g.Rt.InspectEnumName(z)=="Library")
                                 && Seat(a[single?7:8])==seat)
-                            : TrainingLookAtTarget(seat,ability,item,entities);
+                            : TrainingLookAtTarget(seat,ability,item,entities,domain,a);
                         if(!allowed||HasFlag("NoLook")||HasFlag("Random"))
                             throw new HostDecisionGap("unverified library permission "+name);
                         if(HasFlag("NoLooking")){
@@ -504,6 +504,39 @@ public sealed partial class HeadlessMatch
                 var payer=g.Players[seat];
                 if(!CanPayPart(cost,spell,payer,true))return Yes(false);
                 var parts=Items(C(cost,"getCostParts","()Ljava/util/List;"));
+                // Pure damage prevention costs already ask the payer once via
+                // CostDamage.visit -> confirmPayment. Preserve damage prevention,
+                // redirection and the Java payment result. No second prompt.
+                if(name=="payCostToPreventEffect" && parts.Length==1 &&
+                   parts[0].Reference?.ClassName=="forge/game/cost/CostDamage"){
+                    var payers=a.Length==4 && a[3].Reference!=null ? Items(a[3]) : Array.Empty<JValue>();
+                    if(!TrainingTargetedDamage(seat,Seat(C(spell,"getActivatingPlayer","()"+BotPlayer)),
+                        BotParameter(spell,"UnlessPayer"),payers.Select(Seat).ToArray()))
+                        throw new HostDecisionGap("unverified damage payer");
+                    var controller=C(payer,"getController","()Lforge/game/player/PlayerController;");
+                    return Done(PayResolvingCost(controller,cost,spell,default));
+                }
+                if(name=="payCostToPreventEffect" && parts.Length==1 &&
+                   parts[0].Reference?.ClassName=="forge/game/cost/CostDraw"){
+                    var payers=a.Length==4 && a[3].Reference!=null ? Items(a[3]) : Array.Empty<JValue>();
+                    if(!TrainingClericDraw(seat,Seat(C(spell,"getActivatingPlayer","()"+BotPlayer)),
+                        payers.Select(Seat).ToArray(),BotApi(spell),k=>BotParameter(spell,k)))
+                        throw new HostDecisionGap("unverified draw payer");
+                    var previousDraw=acceptDrawPayment;
+                    bool asked=false;
+                    try{
+                        acceptDrawPayment=(part,sa,who,recipients)=>{
+                            if(asked || !ReferenceEquals(sa.Reference,spell.Reference) || Seat(who)!=seat ||
+                               recipients.Length!=1 || Seat(recipients[0])!=seat ||
+                               C(part,"getAbilityAmount","("+SpellObject+")I",sa).Int!=1)
+                                throw new HostDecisionGap("unverified draw cost");
+                            asked=true;
+                            return One("Confirm",["no","yes"],1)==1;
+                        };
+                        var controller=C(payer,"getController","()Lforge/game/player/PlayerController;");
+                        return Done(PayResolvingCost(controller,cost,spell,default));
+                    }finally{acceptDrawPayment=previousDraw;}
+                }
                 string[] acceptedParts={"CostPartMana","CostPayLife","CostDiscard","CostSacrifice","CostTapType","CostExile"};
                 if(parts.Any(part=>!acceptedParts.Any(cls=>g.Rt.IsInstance(part.Reference!,"forge/game/cost/"+cls))))
                     throw new HostDecisionGap("unsupported optional resolving cost component");

@@ -60,16 +60,26 @@ public sealed partial class HeadlessMatch
         }finally{trainingReservedTaps=previous;}
     }
 
+    static bool TrainingTargetedDamage(int seat,int active,string mode,int[] payers)=>
+        (uint)seat<=1 && active==1-seat && mode=="Targeted" && payers.Length==1 && payers[0]==seat;
+
+    // The set of public targets can itself contain a source of a targeting
+    // surcharge. The rule engine remains responsible for applicability and cost.
+    static bool TrainingNeedsTargetQuote(bool hostRaises,JValue[] options,
+        Func<JValue,bool> inPlay,Func<JValue,bool> hasTargetRaise)=>
+        hostRaises || options.Any(card=>inPlay(card) && hasTargetRaise(card));
+
     // A target-sensitive raise must be priced twice: while offering the
     // spell and while presenting its real targets. Keep cheap alternatives.
     JValue[] TrainingAffordableTargets(JValue spell,JValue[] options)
     {
         var host=C(spell,"getHostCard","()"+BotCard);
-        bool raises=Items(C(host,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")).Any(s=>
+        bool TargetRaise(JValue source)=>Items(C(source,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")).Any(s=>
             C(s,"checkMode","(Lforge/game/staticability/StaticAbilityMode;)Z",
               g.Enum("forge/game/staticability/StaticAbilityMode","RaiseCost")).Int!=0 &&
             C(s,"hasParam","(Ljava/lang/String;)Z",g.S("ValidTarget")).Int!=0);
-        if(!raises)return options;
+        if(!TrainingNeedsTargetQuote(TargetRaise(host),options,
+            item=>BotIsCard(item)&&B(item,"isInPlay")&&!B(item,"isFaceDown"),TargetRaise))return options;
         int seat=Seat(C(spell,"getActivatingPlayer","()"+BotPlayer));
         if(seat is <0 or >1)throw new HostDecisionGap("missing payer for costed targets");
         var targets=C(spell,"getTargets","()Lforge/game/spellability/TargetChoices;");

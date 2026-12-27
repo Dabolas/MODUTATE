@@ -503,7 +503,7 @@ namespace Planeswalker.ForgeAot
             StandardBind("org/apache/commons/lang3/StringUtils","isNotEmpty","(Ljava/lang/CharSequence;)Z",(r,s,a)=>Done(JValue.I(a[0].Reference!=null&&r.Text(a[0]).Length!=0?1:0)));
             StandardBind("java/lang/String","equalsIgnoreCase","(Ljava/lang/String;)Z",(r,s,a)=>Done(JValue.I(a[0].Reference!=null&&AsciiEqualsIgnoreCase(r.Text(s),r.Text(a[0]))?1:0)));
             StandardBind("org/apache/commons/lang3/StringUtils","containsIgnoreCase","(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z",(r,s,a)=>
-            {if(a[0].Reference==null||a[1].Reference==null)return Done(JValue.I(0));string text=r.Text(a[0]),part=r.Text(a[1]);AssertAscii(text);AssertAscii(part);return Done(JValue.I(text.IndexOf(part,StringComparison.OrdinalIgnoreCase)>=0?1:0));});
+            {if(a[0].Reference==null||a[1].Reference==null)return Done(JValue.I(0));return Done(JValue.I(ContainsIgnoreCase(r.CharSequence(a[0]),r.CharSequence(a[1]))?1:0));});
             NativeClass("java/io/InputStream");NativeClass("java/io/ByteArrayInputStream","java/io/InputStream");
             StandardBind("java/io/ByteArrayInputStream","<init>","([B)V",(r,s,a)=>{var source=r.ArrayObject(a[0]);var bytes=new byte[source.Items.Length];for(int i=0;i<bytes.Length;i++)bytes[i]=unchecked((byte)source.Items[i].Int);r.NonNull(s).Payload=new MemoryStream(bytes,false);r.NonNull(s).HostStorage=true;return Done();});
             foreach(string owner in new[]{"java/io/InputStream","java/io/ByteArrayInputStream"})
@@ -612,6 +612,17 @@ namespace Planeswalker.ForgeAot
         private static bool JavaBlank(string value)
         {foreach(char c in value)if(!(c>=9&&c<=13||c>=0x1c&&c<=0x20||c==0x1680||c>=0x2000&&c<=0x2006||c>=0x2008&&c<=0x200a||c==0x2028||c==0x2029||c==0x205f||c==0x3000))return false;return true;}
         private static void AssertAscii(string value){foreach(char c in value)if(c>127)throw new PortGap("Non-ASCII Java case folding requires an additional adapter");}
+        private static bool ContainsIgnoreCase(string text,string part)
+        {
+            if(part.Length==0)return true;
+            if(part.Length>text.Length)return false;
+            if(text.All(c=>c<128)&&part.All(c=>c<128))
+                return text.IndexOf(part,StringComparison.OrdinalIgnoreCase)>=0;
+            // Java region matching uses the pinned simple case fold and UTF-16 lengths.
+            for(int i=0;i<=text.Length-part.Length;i++)
+                if(UnicodeCase.CompareIgnoreCase(text.Substring(i,part.Length),part)==0)return true;
+            return false;
+        }
         private static bool AsciiEqualsIgnoreCase(string left,string right)
         {if(left.Length!=right.Length)return false;AssertAscii(left);AssertAscii(right);return string.Equals(left,right,StringComparison.OrdinalIgnoreCase);}
         private void ListBounds(JavaList list,int at){if(at<0||at>=list.Values.Count)throw Fault("java/lang/IndexOutOfBoundsException");}
