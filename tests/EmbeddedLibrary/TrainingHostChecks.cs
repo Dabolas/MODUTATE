@@ -14,6 +14,32 @@ internal static class TrainingHostChecks
         if (total != 97) throw new InvalidDataException("Incomplete training host regressions");
         Console.WriteLine($"Training host: {total} checks passed.");
         Console.WriteLine($"Private hand menus: {HandMenus()} checks passed.");
+        Console.WriteLine($"Two-pile visibility: {Piles()} checks passed.");
+    }
+
+    static int Piles()
+    {
+        var labels=Guard<Func<string,JValue[],JValue[],Func<JValue,string>,string[]>>("TrainingPileLabels");
+        var rt=new JRuntime(new JProgram());
+        var a=JValue.R(rt.String("A"));
+        var b=JValue.R(rt.String("B"));
+        int n=0;
+        void Check(string label,bool ok)
+        {
+            if(!ok)throw new InvalidDataException(label);
+            ++n;
+        }
+        string Hidden(JValue _) => throw new InvalidOperationException("private card read");
+        string AOnly(JValue x) => ReferenceEquals(x.Reference,a.Reference) ? "A" : Hidden(x);
+        var visible=labels("False",[b,a],[a],rt.StringValue);
+        Check("public pile labels",visible.SequenceEqual(["pile:1:2:A / B","pile:2:1:A"]));
+        Check("order within pile",visible.SequenceEqual(labels("False",[a,b],[a],rt.StringValue)));
+        Check("both hidden",labels("True",[a],[b,a],Hidden).SequenceEqual(["pile:1:1:hidden","pile:2:2:hidden"]));
+        Check("first hidden",labels("One",[b],[a],AOnly).SequenceEqual(["pile:1:1:hidden","pile:2:1:A"]));
+        Check("empty pile",labels("True",[],[a],Hidden)[0]=="pile:1:0:hidden");
+        try {labels("",[b],[a],Hidden);Check("unknown concealment",false);}
+        catch(HostDecisionGap){++n;}
+        return n;
     }
 
     static int HandMenus()
@@ -61,6 +87,15 @@ internal static class TrainingHostChecks
             Check(flag,!Allowed(all,[a,b],a));
             options.Remove(flag);
         }
+        options.Add("Optional","True");
+        Check("contradictory flags",!Allowed(all,[a,b],a));
+        options.Remove("Mandatory");
+        Check("optional full reveal",Allowed(all,[a,b],a));
+        Check("optional partial reveal",!Allowed([a,b],[a,b],a));
+        Check("optional stale selection",!Allowed(all,[a,b],duplicateName));
+        Check("optional illegal domain",!Allowed(all,[a,b,land],land));
+        options["Optional"]="False";
+        Check("optional must be explicit",!Allowed(all,[a,b],a));
         options.Clear();
         options.Add("UnlessCost","Reveal<1/Giant>");
         options.Add("UnlessPayer","You");

@@ -2,6 +2,15 @@ using Planeswalker.ForgeAot;
 
 public sealed partial class HeadlessMatch
 {
+    // Same reveal convention and boolean ordering as DuelExtraDecisions.
+    // Hidden piles expose only their size. Never invoke the name reader for them.
+    static string[] TrainingPileLabels(string conceal,JValue[] a,JValue[] b,Func<JValue,string> read)
+    {
+        if(conceal is not ("True" or "False" or "One"))throw new HostDecisionGap("unknown pile visibility");
+        string Pile(int n,JValue[] cards,bool visible)=>"pile:"+n+":"+cards.Length+":"+
+            (visible?string.Join(" / ",cards.Select(read).OrderBy(s=>s,StringComparer.Ordinal)):"hidden");
+        return [Pile(1,a,conceal=="False"),Pile(2,b,conceal!="True")];
+    }
     bool TrainingLookAtTarget(int seat,JValue ability,JValue item,bool dig,JValue[] domain,JValue[] args)
     {
         if(BotParameter(ability,"NoLooking")!="" || BotParameter(ability,"NoLook")!="")return false;
@@ -31,7 +40,7 @@ public sealed partial class HeadlessMatch
                 BotParameter(ability,"ValidTgts")=="Player" && Targeted(ability) &&
                 ReferenceEquals(Zone(other,"Library").FirstOrDefault().Reference,item.Reference);
         }
-        // Directly targeting an opponent for a mandatory single hand-to-exile
+        // Directly targeting an opponent for a single hand-to-exile
         // choice grants this menu a delayed reveal. Verify the complete hand
         // and filtered domain by physical identity, never by translated names.
         if(args.Length==8 && args[4].Reference?.ClassName=="forge/game/player/DelayedReveal" &&
@@ -43,7 +52,8 @@ public sealed partial class HeadlessMatch
             var owner=C(reveal,"getOwner","()Lforge/game/player/PlayerView;");
             if(g.Players.Count!=2 || targets.Length!=1 || Seat(targets[0])!=other ||
                owner.Reference==null || args[0].Reference==null || args[1].Reference==null ||
-               Seat(args[7])!=seat || args[6].Int!=0 || g.Rt.InspectEnumName(args[0])!="Exile" ||
+               Seat(args[7])!=seat || (args[6].Int!=0 && BotParameter(ability,"Optional")!="True") ||
+               g.Rt.InspectEnumName(args[0])!="Exile" ||
                !Items(args[1]).Select(v=>g.Rt.InspectEnumName(v)).SequenceEqual(new[]{"Hand"}) ||
                !Items(C(reveal,"getZone","()Ljava/util/Set;")).Select(v=>g.Rt.InspectEnumName(v)).SequenceEqual(new[]{"Hand"}) ||
                !ReferenceEquals(owner.Reference,C(g.Players[other],"getView","()Lforge/game/player/PlayerView;").Reference))
@@ -83,8 +93,10 @@ public sealed partial class HeadlessMatch
     static bool TrainingHandExile(Func<string,string> param,Func<string,bool> has,
         JValue[] hand,JValue[] views,JValue[] domain,JValue item,Func<JValue,JValue> view,Func<JValue,bool> land)
     {
+        bool mandatory=param("Mandatory")=="True" && !has("Optional");
+        bool optional=param("Optional")=="True" && !has("Mandatory");
         if(param("ValidTgts")!="Opponent" || param("Chooser")!="You" || param("DefinedPlayer")!="Targeted" ||
-           param("ChangeNum")!="1" || param("ChangeType")!="Card.nonLand" || param("Mandatory")!="True" ||
+           param("ChangeNum")!="1" || param("ChangeType")!="Card.nonLand" || !(mandatory || optional) ||
            has("NoLook") || has("NoLooking") || has("Random") || has("RandomChange"))return false;
         bool Same(JValue[] expected,JValue[] offered)=>expected.Length==offered.Length &&
             expected.Select(v=>v.Reference).Distinct().Count()==expected.Length &&

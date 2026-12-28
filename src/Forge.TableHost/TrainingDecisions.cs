@@ -111,6 +111,24 @@ public sealed partial class HeadlessMatch
         switch(name){
             case "chooseSpellAbilityToPlay":return Done(TrainingPriority(seat));
             case "chooseCardName":return Done(TrainingName(seat,a));
+            case "chooseSingleCardState":{
+                // UnlockDoor offers the printed faces of a controlled public Room.
+                // Return the actual CardState, not its name or a Card reference.
+                if(a.Length!=4 || BotApi(a[0])!="UnlockDoor" || BotParameter(a[0],"Mode")!="Unlock" ||
+                   BotParameter(a[0],"Choices")!="Room.YouCtrl+!FullyUnlocked")
+                    throw new HostDecisionGap("unverified face menu");
+                var faces=Items(a[1]);
+                if(faces.Length==0 || faces.Any(f=>!g.Rt.IsInstance(f.Reference,"forge/game/card/CardState")))
+                    throw new HostDecisionGap("invalid face menu");
+                return Done(faces[One("ChooseMode",faces.Select(f=>"face:"+Name(f)).ToArray())]);
+            }
+            case "chooseCardsPile":{
+                if(a.Length!=4 || BotApi(a[0])!="TwoPiles")
+                    throw new HostDecisionGap("invalid pile menu");
+                var conceal=OptionalText(a[3]);
+                var pileLabels=TrainingPileLabels(conceal,Items(a[1]),Items(a[2]),TrainingVisibleName);
+                return Yes(One("ChooseCards",pileLabels)==0);
+            }
             case "chooseProtectionType":{
                 var protection=Items(a[1]);
                 return Done(protection[One("ChooseType",protection.Select(x=>g.Rt.StringValue(x)).ToArray())]);
