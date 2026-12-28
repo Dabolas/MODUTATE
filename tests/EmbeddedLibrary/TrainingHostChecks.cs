@@ -13,6 +13,87 @@ internal static class TrainingHostChecks
         int total = RuntimeAdapters() + TemporaryLook() + ExtraCosts() + RevealAndDraw();
         if (total != 97) throw new InvalidDataException("Incomplete training host regressions");
         Console.WriteLine($"Training host: {total} checks passed.");
+        Console.WriteLine($"Private hand menus: {HandMenus()} checks passed.");
+    }
+
+    static int HandMenus()
+    {
+        int n=0;
+        void Check(string label,bool ok)
+        {
+            if(!ok)throw new InvalidDataException(label);
+            ++n;
+        }
+        var rt=new JRuntime(new JProgram());
+        var a=JValue.R(rt.String("A"));
+        var b=JValue.R(rt.String("B"));
+        var land=JValue.R(rt.String("Mountain"));
+        var duplicateName=JValue.R(new JRuntime(new JProgram()).String("A"));
+        var look=Guard<Func<Func<string,string>,Func<string,bool>,JValue[],JValue[],JValue[],JValue,
+            Func<JValue,JValue>,Func<JValue,bool>,bool>>("TrainingHandExile");
+        var options=new Dictionary<string,string>{
+            ["ValidTgts"]="Opponent",["Chooser"]="You",["DefinedPlayer"]="Targeted",
+            ["ChangeNum"]="1",["ChangeType"]="Card.nonLand",["Mandatory"]="True"
+        };
+        string Param(string key)=>options.GetValueOrDefault(key,"");
+        bool Allowed(JValue[] views,JValue[] domain,JValue item)=>
+            look(Param,options.ContainsKey,[a,b,land],views,domain,item,v=>v,
+                c=>ReferenceEquals(c.Reference,land.Reference));
+        JValue[] all=[land,a,b];
+        Check("full reveal, unordered",Allowed(all,[b,a],a));
+        Check("missing reveal",!Allowed([],[a,b],b));
+        Check("only legal targets revealed",!Allowed([a,b],[a,b],b));
+        Check("same name, changed object",!Allowed([duplicateName,b,land],[a,b],b));
+        Check("substituted object",!Allowed(all,[duplicateName,b],b));
+        Check("extra land",!Allowed(all,[land,b,a],a));
+        Check("duplicate identity",!Allowed(all,[a,a],a));
+        Check("stale selection",!Allowed(all,[a,b],duplicateName));
+        Check("missing selection",!Allowed(all,[b],b));
+        Check("same name, distinct objects",look(Param,options.ContainsKey,[a,duplicateName],
+            [duplicateName,a],[a,duplicateName],a,v=>v,v=>false));
+        foreach(var p in options.ToArray()){
+            options.Remove(p.Key);
+            Check("missing "+p.Key,!Allowed(all,[a,b],a));
+            options.Add(p.Key,p.Value);
+        }
+        foreach(string flag in new[]{"NoLooking","NoLook","Random","RandomChange"}){
+            options.Add(flag,"");
+            Check(flag,!Allowed(all,[a,b],a));
+            options.Remove(flag);
+        }
+        options.Clear();
+        options.Add("UnlessCost","Reveal<1/Giant>");
+        options.Add("UnlessPayer","You");
+        options.Add("UnlessSwitched","True");
+        var reveal=Guard<Func<int,int,int[],string,Func<string,string>,string[],string,int,bool>>(
+            "TrainingOptionalReveal");
+        bool Pay(int seat,int active,int[] payers,string[] zones,string restriction="Giant",int count=1,
+            string api="ImmediateTrigger")=>reveal(seat,active,payers,api,Param,zones,restriction,count);
+        Check("seat one",Pay(1,1,[1],["Hand"]));
+        Check("seat zero",Pay(0,0,[0],["Hand"]));
+        Check("wrong activator",!Pay(1,0,[1],["Hand"]));
+        Check("wrong payer",!Pay(0,0,[1],["Hand"]));
+        Check("multiple payers",!Pay(1,1,[1,0],["Hand"]));
+        Check("wrong zone",!Pay(1,1,[1],["Library"]));
+        Check("mixed zones",!Pay(1,1,[1],["Hand","Library"]));
+        Check("different restriction",!Pay(1,1,[1],["Hand"],"Card"));
+        Check("different quantity",!Pay(1,1,[1],["Hand"],count:2));
+        Check("different API",!Pay(1,1,[1],["Hand"],api:"Draw"));
+        foreach(var p in options.ToArray()){
+            options.Remove(p.Key);
+            Check("missing "+p.Key,!Pay(1,1,[1],["Hand"]));
+            options.Add(p.Key,p.Value);
+        }
+        for(int size=0;size<=3;++size)
+            for(int party=0;party<=4;++party){
+                int available=Math.Min(size,party);
+                Check("reveal as much as possible",TrainingCodec.EffectBounds(size,party,party)==(available,available));
+            }
+        foreach(var (lower,upper) in new[]{(-1,1),(2,1)}){
+            try {TrainingCodec.EffectBounds(1,lower,upper);Check("invalid reveal bounds",false);}
+            catch(HostDecisionGap){++n;}
+        }
+        return n;
     }
 
     static int RuntimeAdapters()

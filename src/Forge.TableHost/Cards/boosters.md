@@ -33,14 +33,22 @@ that compatibility mode.
 
 In version 1, each variant's `sheets` array has 14 entries in slot
 order, and each sheet lists zero-based [printing index, integer weight]
-pairs. The sampler chooses a weighted variant, shuffles within each
-color group, then uses one random offset through the common tickets.
-This spreads colors while
-preserving expected printing counts. It models color balance without
-claiming a physical factory print run. Uncommons use successive
-weighted draws without replacement. Independent slots, including the
-foil and nonfoil wildcards, may repeat a name. A guest can replace
-common seven where the table provides such a variant.
+pairs. The default Play42 sampler selects the variant once. It draws
+one common per mono color with the sheet weights within that color,
+then draws the sixth common and any ordinary seventh common from all
+remaining tickets without replacement. Only the first six are shuffled
+together. Multicolor and colorless cards can enter either free slot.
+This five-color guarantee changes common inclusion rates. It models
+the requested online draft format without claiming to reproduce private
+MTGO code or a physical print run. Explicit Draft45 retains the earlier
+stratified algorithm and RNG sequence.
+
+The pinned MTGJSON Play Booster tables provide ten nonfoil Special
+Guests per modern set, drawn only in place of common seven. Branch
+probabilities are 1.5% in BLB and FDN, 1/64 in DSK and TDM and 1.8% in
+EOE. These products have no additional The List roll. Uncommons use
+successive weighted draws without replacement. Independent slots,
+including the foil and nonfoil wildcards, may repeat a name.
 
 From the repository root, run the embedded checks with
 

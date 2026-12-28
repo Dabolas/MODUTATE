@@ -31,6 +31,28 @@ public sealed partial class HeadlessMatch
                 BotParameter(ability,"ValidTgts")=="Player" && Targeted(ability) &&
                 ReferenceEquals(Zone(other,"Library").FirstOrDefault().Reference,item.Reference);
         }
+        // Directly targeting an opponent for a mandatory single hand-to-exile
+        // choice grants this menu a delayed reveal. Verify the complete hand
+        // and filtered domain by physical identity, never by translated names.
+        if(args.Length==8 && args[4].Reference?.ClassName=="forge/game/player/DelayedReveal" &&
+           ReferenceEquals(root.Reference,ability.Reference) && BotApi(ability)=="ChangeZone" &&
+           BotParameter(ability,"Origin")=="Hand" && BotParameter(ability,"Destination")=="Exile"){
+            var reveal=args[4];
+            var targets=Items(S("forge/game/ability/SpellAbilityEffect","getTargetPlayers",
+                "("+SpellObject+")Lforge/game/player/PlayerCollection;",root));
+            var owner=C(reveal,"getOwner","()Lforge/game/player/PlayerView;");
+            if(g.Players.Count!=2 || targets.Length!=1 || Seat(targets[0])!=other ||
+               owner.Reference==null || args[0].Reference==null || args[1].Reference==null ||
+               Seat(args[7])!=seat || args[6].Int!=0 || g.Rt.InspectEnumName(args[0])!="Exile" ||
+               !Items(args[1]).Select(v=>g.Rt.InspectEnumName(v)).SequenceEqual(new[]{"Hand"}) ||
+               !Items(C(reveal,"getZone","()Ljava/util/Set;")).Select(v=>g.Rt.InspectEnumName(v)).SequenceEqual(new[]{"Hand"}) ||
+               !ReferenceEquals(owner.Reference,C(g.Players[other],"getView","()Lforge/game/player/PlayerView;").Reference))
+                return false;
+            return TrainingHandExile(k=>BotParameter(ability,k),
+                k=>C(ability,"hasParam","(Ljava/lang/String;)Z",g.S(k)).Int!=0,
+                Zone(other,"Hand"),Items(C(reveal,"getCards","()Lforge/trackable/TrackableCollection;")),
+                domain,item,v=>C(v,"getView","()Lforge/game/card/CardView;"),v=>B(v,"isLand"));
+        }
         // RepeatEach temporarily remembers the player whose complete hand was
         // just revealed. The card must also be one of this source's imprints.
         if(args.Length==8 && Seat(args[7])==seat && BotApi(ability)=="ChangeZone" &&
@@ -57,6 +79,27 @@ public sealed partial class HeadlessMatch
             ReferenceEquals(C(root,"getSubAbility","()Lforge/game/spellability/AbilitySub;").Reference,ability.Reference) &&
             Zone(other,"Hand").Any(x=>ReferenceEquals(x.Reference,item.Reference));
     }
+
+    static bool TrainingHandExile(Func<string,string> param,Func<string,bool> has,
+        JValue[] hand,JValue[] views,JValue[] domain,JValue item,Func<JValue,JValue> view,Func<JValue,bool> land)
+    {
+        if(param("ValidTgts")!="Opponent" || param("Chooser")!="You" || param("DefinedPlayer")!="Targeted" ||
+           param("ChangeNum")!="1" || param("ChangeType")!="Card.nonLand" || param("Mandatory")!="True" ||
+           has("NoLook") || has("NoLooking") || has("Random") || has("RandomChange"))return false;
+        bool Same(JValue[] expected,JValue[] offered)=>expected.Length==offered.Length &&
+            expected.Select(v=>v.Reference).Distinct().Count()==expected.Length &&
+            offered.All(v=>v.Reference!=null) && offered.Select(v=>v.Reference).Distinct().Count()==offered.Length &&
+            expected.All(v=>offered.Any(o=>ReferenceEquals(v.Reference,o.Reference)));
+        return item.Reference!=null && domain.Any(v=>ReferenceEquals(v.Reference,item.Reference)) &&
+            Same(hand.Select(view).ToArray(),views) && Same(hand.Where(v=>!land(v)).ToArray(),domain);
+    }
+
+    static bool TrainingOptionalReveal(int seat,int active,int[] payers,string api,Func<string,string> param,
+        string[] zones,string restriction,int count)=>
+        (uint)seat<=1 && active==seat && payers.Length==1 && payers[0]==seat &&
+        api=="ImmediateTrigger" && param("UnlessPayer")=="You" && param("UnlessSwitched")=="True" &&
+        param("UnlessCost")=="Reveal<1/Giant>" && restriction=="Giant" && count==1 &&
+        zones.Length==1 && zones[0]=="Hand";
 
     static bool TrainingTriggeredTopThree(Func<string,string> param,Func<string,bool> has,
         JValue[] top,JValue[] domain,JValue item)

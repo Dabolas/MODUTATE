@@ -244,7 +244,10 @@ public sealed partial class HeadlessMatch
                     throw new HostDecisionGap("reveal choices must belong to the acting hand");
                 // Only this controller sees the offered cards. Forge applies the
                 // reveal and notifies the other seat after the choice commits.
-                return Done(Cards(Select("ChooseCards",cards,a[0].Int,a[1].Int)));
+                // For a reveal effect (e.g. party size), do as much as
+                // possible. Never relax the cardinality of an actual cost.
+                var (least,most)=TrainingCodec.EffectBounds(cards.Length,a[0].Int,a[1].Int);
+                return Done(Cards(Select("ChooseCards",cards,least,most)));
             }
             case "chooseCardsForCost":return Done(TrainingCostCards(seat,a));
             case "chooseCardsForEffect":{
@@ -538,6 +541,22 @@ public sealed partial class HeadlessMatch
                     }finally{acceptDrawPayment=previousDraw;}
                 }
                 string[] acceptedParts={"CostPartMana","CostPayLife","CostDiscard","CostSacrifice","CostTapType","CostExile"};
+                if(name=="payCostToPreventEffect" && parts.Length==1 &&
+                    parts[0].Reference?.ClassName=="forge/game/cost/CostReveal"){
+                    var part=parts[0];
+                    var payers=a.Length==4 && a[3].Reference!=null ? Items(a[3]) : Array.Empty<JValue>();
+                    if(!TrainingOptionalReveal(seat,Seat(C(spell,"getActivatingPlayer","()"+BotPlayer)),
+                        payers.Select(Seat).ToArray(),BotApi(spell),k=>BotParameter(spell,k),
+                        Items(C(part,"getRevealFrom","()Ljava/util/List;")).Select(v=>g.Rt.InspectEnumName(v)??"").ToArray(),
+                        OptionalText(C(part,"getType","()Ljava/lang/String;")),
+                        C(part,"getAbilityAmount","("+SpellObject+")I",spell).Int) ||
+                        B(part,"payCostFromSource"))
+                        throw new HostDecisionGap("unverified optional reveal");
+                    // The VM's reveal path calls chooseCardsForCost with
+                    // cancellation enabled. Let it prompt once and commit.
+                    var controller=C(payer,"getController","()Lforge/game/player/PlayerController;");
+                    return Done(PayResolvingCost(controller,cost,spell,default));
+                }
                 if(parts.Any(part=>!acceptedParts.Any(cls=>g.Rt.IsInstance(part.Reference!,"forge/game/cost/"+cls))))
                     throw new HostDecisionGap("unsupported optional resolving cost component");
                 if(!B(cost,"isMandatory")&&One("Confirm",["no","yes"],1)==0)return Yes(false);

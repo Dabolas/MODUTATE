@@ -75,6 +75,7 @@ public static class BoosterGenerator
         readonly BoosterCard[] cards;
         readonly long[] cumulative;
         readonly int[] colorStarts;
+        readonly (long Start, long Weight)[] mono;
         public string Name { get; }
         long Total => cumulative[cumulative.Length - 1];
 
@@ -83,8 +84,8 @@ public static class BoosterGenerator
             Name = name;
             bool foil = (bool)sheet["foil"]!;
             var entries = sheet["cards"]!.Select(pair => (card: prints[(int)pair[0]!], weight: (long)pair[1]!));
-            // Contiguous spans per color allow one systematic sample to spread
-            // picks over the wheel while preserving each printing's inclusion.
+            // Contiguous spans allow drawing within a single color using the
+            // same ticket weights as the complete common sheet.
             if (name == "common")
                 entries = entries.OrderBy(e => e.card.Color.Length == 0 ? 5 : "WUBRG".IndexOf(e.card.Color[0]));
             var rows = entries.ToArray();
@@ -105,6 +106,13 @@ public static class BoosterGenerator
             if ((name == "common" && (total > long.MaxValue / 8 || rows.Any(e => e.weight > total / 8)))
                 || (name == "uncommon" && rows.Length < 3))
                 throw new InvalidDataException("Insufficient distinct weighted cards: " + name);
+            mono = name == "common" ? "WUBRG".Select(color => {
+                int first = Array.FindIndex(rows, e => e.card.Color == color.ToString());
+                int last = Array.FindLastIndex(rows, e => e.card.Color == color.ToString());
+                if (first < 0) throw new InvalidDataException("No common for " + color);
+                long start = first == 0 ? 0 : cumulative[first - 1];
+                return (start, cumulative[last] - start);
+            }).ToArray() : Array.Empty<(long, long)>();
         }
 
         BoosterCard At(long ticket)
@@ -115,7 +123,27 @@ public static class BoosterGenerator
 
         public BoosterCard Draw(Random rng) => At(Ticket(rng, Total));
 
-        public void Commons(BoosterCard[] pack, int count, Random rng)
+        public void BalancedCommons(BoosterCard[] pack, int count, Random rng)
+        {
+            // One anchor per mono color. Multi/colorless commons remain
+            // eligible in the unrestricted sixth and ordinary seventh slot.
+            int i = 0;
+            foreach (var (start, weight) in mono)
+                pack[i++] = At(start + Ticket(rng, weight));
+            while (i < count)
+            {
+                var card = Draw(rng);
+                if (Array.IndexOf(pack, card, 0, i) < 0) pack[i++] = card;
+            }
+            // Leave slot seven in place, including when it is a guest.
+            for (int k = 5; k > 0; k--)
+            {
+                int j = rng.Next(k + 1);
+                (pack[j], pack[k]) = (pack[k], pack[j]);
+            }
+        }
+
+        public void LegacyCommons(BoosterCard[] pack, int count, Random rng)
         {
             // Shuffle within each color on every pack to avoid persistent
             // co-occurrence between printings at the same sheet offsets.
@@ -194,7 +222,10 @@ public static class BoosterGenerator
             {
                 if (ticket >= end) continue;
                 bool guest = slots[6].Name == "specialGuest";
-                slots[0].Commons(pack, (guest ? 6 : 7) + extra, rng);
+                if (format == BoosterFormat.Play42)
+                    slots[0].BalancedCommons(pack, guest ? 6 : 7, rng);
+                else
+                    slots[0].LegacyCommons(pack, (guest ? 6 : 7) + extra, rng);
                 if (guest) pack[6 + extra] = slots[6].Draw(rng);
                 slots[7].Uncommons(pack, 7 + extra, rng);
                 for (int i = 10; i < slots.Length; i++) pack[i + extra] = slots[i].Draw(rng);

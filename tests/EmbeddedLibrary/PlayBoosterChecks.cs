@@ -52,6 +52,19 @@ internal static class PlayBoosterChecks
                     (string)c["printing"]!, (string)c["rarity"]!, p.Name, (bool)p.Value["foil"]!);
             }).ToHashSet());
         var variants = set["variants"]!.Select(v => v["sheets"]!.Values<string>().ToArray()).ToArray();
+        var colors = cards.ToDictionary(c => (string)c["printing"]!, c => (string)c["color"]!);
+        // Pin the replacement branch independently of the embedded catalogue.
+        double guestRate = code switch {
+            "BLB" or "FDN" => 0.015, "DSK" or "TDM" => 1.0 / 64, "EOE" => 0.018, _ => 0
+        };
+        var branches = set["variants"]!.ToArray();
+        long total = branches.Sum(b => (long)b["weight"]!);
+        long guestWeight = branches.Where(b => (string)b["sheets"]![6]! == "specialGuest")
+            .Sum(b => (long)b["weight"]!);
+        Check(Math.Abs(guestWeight / (double)total - guestRate) < 1e-12, code + " SPG branch weight");
+        int guests = 0;
+        var seen = new HashSet<string>();
+        if (guestRate > 0) Check(sheets["specialGuest"].Count == 10, code + " SPG size");
         int[] counts = new int[5];
         const int n = 20_000;
         for (int j = 0; j < n; j++)
@@ -61,6 +74,16 @@ internal static class PlayBoosterChecks
             Check(variants.Any(v => pack.Select(c => c.Sheet).SequenceEqual(v)), code);
             Check(pack.All(c => sheets[c.Sheet].Contains(c)), code);
             Check(pack.Take(6).All(c => c.Rarity == "C"), code);
+            var firstSix = pack.Take(6).Select(c => colors[c.Printing]).ToHashSet();
+            Check("WUBRG".All(c => firstSix.Contains(c.ToString())), code + " first six colors");
+            if (pack[6].Sheet == "specialGuest")
+            {
+                guests++;
+                Check(!pack[6].Foil && pack[6].Rarity == "M", code + " SPG eligibility");
+                seen.Add(pack[6].Printing);
+            }
+            else Check(pack[6].Sheet == "common" && pack[6].Rarity == "C", code + " seventh common");
+            Check(!pack.Skip(7).Any(c => c.Sheet == "specialGuest"), code + " SPG position");
             Check(pack.Skip(7).Take(3).All(c => c.Rarity == "U"), code);
             Check(pack[10].Rarity is "R" or "M", code);
             Check(!pack[11].Foil && pack[12].Foil, code);
@@ -73,6 +96,9 @@ internal static class PlayBoosterChecks
             Check(gold is >= 1 and <= 4, code);
             counts[gold]++;
         }
+        Check(Math.Abs(guests - n * guestRate) <= 6 * Math.Sqrt(n * guestRate * (1 - guestRate)) + 2,
+            code + " SPG frequency");
+        Check(seen.Count == (guestRate == 0 ? 0 : 10), code + " SPG coverage");
         double[] expected = Expected(set);
         for (int i = 1; i <= 4; i++)
         {
@@ -81,7 +107,7 @@ internal static class PlayBoosterChecks
             Check(Math.Abs(counts[i] - n * p) <= tolerance, $"{code} {i} rare/mythic frequency");
         }
         double mean = counts.Select((count, i) => i * count).Sum() / (double)n;
-        Console.WriteLine($"{code}: {n} Play Boosters, 1-4 rare/mythic = {string.Join("/", counts.Skip(1))}, mean {mean:F5}");
+        Console.WriteLine($"{code}: {n} Play Boosters, 1-4 rare/mythic = {string.Join("/", counts.Skip(1))}, mean {mean:F5}, WUBRG {n}, SPG {guests} ({seen.Count} prints)");
     }
 
     public static void Run(CardDatabase db)
