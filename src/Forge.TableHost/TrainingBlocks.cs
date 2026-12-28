@@ -33,7 +33,60 @@ public sealed partial class HeadlessMatch
         var attackers=new HashSet<JObject>();
         var declaration=new List<(JValue Body,JValue Target)>();
         int required=0;
-        do {
+        // An empty declaration may be illegal even if every individual edge
+        // passes canAttack. Use the same optimum as CombatUtil.validateAttackers.
+        // Quote hypothetical maps only: never declare an attack during a probe.
+        if(pairs.Count>0){
+            var constraints=C(combat,"getAttackConstraints","()Lforge/game/combat/AttackConstraints;");
+            var empty=g.New("java/util/HashMap","()V");
+            int Violations(JValue assignment)=>C(constraints,"countViolations","(Ljava/util/Map;)I",assignment).Int;
+            int none=Violations(empty);
+            if(none!=0){
+                var best=ForgeAttackPlan(combat);
+                int limit=g.Rt.UnboxInt(C(best,"getRight","()Ljava/lang/Object;"));
+                if(none<0 || none>limit){
+                    var plan=g.New("java/util/HashMap","(Ljava/util/Map;)V",C(best,"getLeft","()Ljava/lang/Object;"));
+                    void Set(JValue card,JValue target)=>C(plan,"put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",card,target);
+                    bool Fits(){int n=Violations(plan);return n>=0 && n<=limit;}
+                    foreach(var body in bodies){
+                        var target=C(plan,"remove","(Ljava/lang/Object;)Ljava/lang/Object;",body);
+                        if(target.Reference==null)continue;
+                        if(Fits())continue; // This member of Forge's witness is optional.
+                        var options=pairs.Where(p=>ReferenceEquals(p.Body.Reference,body.Reference)).ToArray();
+                        var valid=options.Where(p=>{Set(body,p.Target);return Fits();}).ToArray();
+                        C(plan,"remove","(Ljava/lang/Object;)Ljava/lang/Object;",body);
+                        // A requirement to supply a companion or reach a quota
+                        // can be met by different creatures. Leave that choice
+                        // to the follow-up menu instead of forcing the witness.
+                        bool replaceable=false;
+                        foreach(var p in pairs){
+                            if(ReferenceEquals(p.Body.Reference,body.Reference) ||
+                               C(plan,"containsKey","(Ljava/lang/Object;)Z",p.Body).Int!=0)continue;
+                            Set(p.Body,p.Target);
+                            replaceable=Fits();
+                            C(plan,"remove","(Ljava/lang/Object;)Ljava/lang/Object;",p.Body);
+                            if(replaceable)break;
+                        }
+                        if(replaceable){Set(body,target);continue;}
+                        if(valid.Length==0)throw new HostDecisionGap("no legal required attack target");
+                        var choices=valid.Select(p=>TrainingLabel(seat,p.Body)+"->"+TrainingLabel(seat,p.Target)).ToArray();
+                        int preferred=Array.FindIndex(valid,p=>Seat(p.Target)==1-seat);
+                        int pick=TrainingAsk(seat,"declareAttackers","DeclareAttackers",choices,1,1,[Math.Max(0,preferred)])[0];
+                        var edge=valid[pick];
+                        Set(body,edge.Target);
+                        attackers.Add(body.Reference!);
+                        declaration.Add((body,edge.Target));
+                        required=Math.Max(required,edge.Minimum);
+                    }
+                    pairs.RemoveAll(p=>attackers.Contains(p.Body.Reference!));
+                    foreach(var (card,destination) in declaration)
+                        C(empty,"put","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",card,destination);
+                    int now=Violations(empty);
+                    if(now<0 || now>limit)required=Math.Max(required,attackers.Count+1);
+                }
+            }
+        }
+        if(attackers.Count==0 || pairs.Count>0)do {
             var labels=pairs.Select(x=>TrainingLabel(seat,x.Body)+"->"+TrainingLabel(seat,x.Target)).ToArray();
             var suggested=Enumerable.Range(0,pairs.Count).Where(i=>Seat(pairs[i].Target)==1-seat).ToArray();
             // A partial selection that needs partners opens a required follow-up.

@@ -10,6 +10,10 @@ internal static class BotResourceChecks
 
     public static int Run(CardDatabase db,byte[] types,byte[] text,bool observe)
     {
+        if(!observe){
+            CheckRequiredAttackers();
+            RunMatch(CheckOpponentTargets,_=>{});
+        }
         Protection("Divination",0);
         Protection("Murder",1);
         Prepared(5,staleTrait:true);
@@ -26,6 +30,50 @@ internal static class BotResourceChecks
         return 0;
 
         void ProtectCheck(bool ok,string message){if(!ok&&!observe)throw new InvalidOperationException(message);}
+
+        void CheckRequiredAttackers()
+        {
+            // Untaxed Brigands must attack, but the Pikers may stay home.
+            var army=Enumerable.Repeat("Mountain",20).Concat(Enumerable.Repeat("Goblin Brigand",10))
+                .Concat(Enumerable.Repeat("Goblin Piker",10)).ToArray();
+            var lands=Enumerable.Repeat("Plains",40).ToArray();
+            var forcedTurns=new HashSet<int>();
+            bool optedOut=false;
+            int[] Select(TrainingDecision d)
+            {
+                if(d.Kind!="DeclareAttackers"||d.Seat!=0)return d.Suggested;
+                if(d.Candidates.Any(c=>c.Contains("Goblin Brigand"))){
+                    if(d.Min!=1||d.Max!=1||d.Candidates.Length!=1)throw new InvalidOperationException("Expected one required attacker");
+                    forcedTurns.Add(d.Turn);
+                    return [0];
+                }
+                if(d.Min!=0)throw new InvalidOperationException("Unexpected required attacker");
+                if(forcedTurns.Contains(d.Turn)&&d.Candidates.Any(c=>c.Contains("Goblin Piker")))optedOut=true;
+                return [];
+            }
+            var result=HeadlessMatch.Train(db,types,text,[army,lands],89700L,0,["external","external"],Select);
+            if(!result.HasOutcome||!result.Won[0]||!optedOut)throw new InvalidOperationException("Missing optional attack after a required attacker");
+            Console.WriteLine("Required attackers: mandatory Brigand and optional Piker passed.");
+        }
+
+        // Use the actual parsed spell or ability, not a string match on ValidTgts.
+        void CheckOpponentTargets(L3Game g)
+        {
+            foreach(var (name,spell) in new[]{
+                ("Corpse Traders",false), ("Down for Repairs",true), ("Dread Rider",false),
+                ("Pilfering Imp",false), ("Rag Man",false), ("The Torment of Gollum",true)
+            }){
+                for(int seat=0;seat<2;seat++){
+                    var card=g.Card(name,seat,spell?"Hand":"Battlefield");
+                    var ability=g.Rt.ListItems(g.Call(card,"getSpellAbilities","()Lforge/util/collect/FCollectionView;"))
+                        .Single(a=>g.Call(a,"usesTargeting","()Z").Int!=0);
+                    g.Call(ability,"setActivatingPlayer","("+Player+")V",g.Players[seat]);
+                    bool Legal(int target)=>g.Call(ability,"canTarget","(Lforge/game/GameObject;)Z",g.Players[target]).Int!=0;
+                    if(Legal(seat)||!Legal(1-seat))throw new InvalidOperationException($"{name} seat {seat} should only target an opponent");
+                    Console.WriteLine($"Opponent targeting: {name} seat {seat} passed.");
+                }
+            }
+        }
 
         void Protection(string spell,int expected)
         {

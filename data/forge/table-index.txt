@@ -1,4 +1,4 @@
-1	9637516fc1ac96cca5922d9b181f855e72124f4886cb05eb725280f4c12ffd75	24f07a1af655286f7093cecd81f4e84b9bea7cae82cf9f89fbd875f2604a93e4
+1	4918ad4675d493a4a35d677e4865129c508fbc0a9ff303c730fd42fb4bb2383d	828b5820db316b23c853fa1bd9c82cd84f9b2de5feb12c2b71752b9d1c0f4679
 #	records/0000.json
 C	A Display of My Dark Power	23	4553
 C	A Golden Opportunity	4577	3772
@@ -5901,103 +5901,103 @@ C	Corpse Harvester	112724	2425
 C	Corpse Hauler	115150	2583
 C	Corpse Knight	117734	2494
 C	Corpse Lunge	120229	2635
-C	Corpse Traders	122865	2409
-C	Corpseberry Cultivator	125275	4032
-C	Corpsehatch	129308	3030
-C	Corpsejack Menace	132339	2992
-C	Corpses of the Lost	135332	6013
-C	Corpseweaver Prodigy	141346	5109
-C	Corpseweft	146456	2934
-C	Corpulent Corpse	149391	1575
-C	Corridor Monitor	150967	2591
-C	Corroding Dragonstorm	153559	6007
-C	Corrosion	159567	7780
-C	Corrosive Gale	167348	1951
-C	Corrosive Mentor	169300	2052
-C	Corrosive Ooze	171353	7685
-C	Corrupt	179039	3039
-C	Corrupt Court Official	182079	2353
-C	Corrupt Eunuchs	184433	2402
-C	Corrupt Official	186836	2776
-C	Corrupted Conscience	189613	3132
-C	Corrupted Conviction	192746	1453
-C	Corrupted Crossroads	194200	2733
-C	Corrupted Grafstone	196934	3172
-C	Corrupted Harvester	200107	1838
-C	Corrupted Key	201946	2180
-C	Corrupted Resolve	204127	2140
-C	Corrupted Roots	206268	2537
-C	Corrupted Shapeshifter	208806	5533
-C	Corrupted Zendikon	214340	4006
-C	Corrupting Licid	218347	4716
-C	Corruption of Towashi	223064	6733
-C	Corsair Captain	229798	3757
-C	Corsairs of Umbar	233556	5946
-C	Coruscation Mage	239503	2812
-C	Cosima, God of the Voyage	242316	16317
+C	Corpse Traders	122865	2425
+C	Corpseberry Cultivator	125291	4032
+C	Corpsehatch	129324	3030
+C	Corpsejack Menace	132355	2992
+C	Corpses of the Lost	135348	6013
+C	Corpseweaver Prodigy	141362	5109
+C	Corpseweft	146472	2934
+C	Corpulent Corpse	149407	1575
+C	Corridor Monitor	150983	2591
+C	Corroding Dragonstorm	153575	6007
+C	Corrosion	159583	7780
+C	Corrosive Gale	167364	1951
+C	Corrosive Mentor	169316	2052
+C	Corrosive Ooze	171369	7685
+C	Corrupt	179055	3039
+C	Corrupt Court Official	182095	2353
+C	Corrupt Eunuchs	184449	2402
+C	Corrupt Official	186852	2776
+C	Corrupted Conscience	189629	3132
+C	Corrupted Conviction	192762	1453
+C	Corrupted Crossroads	194216	2733
+C	Corrupted Grafstone	196950	3172
+C	Corrupted Harvester	200123	1838
+C	Corrupted Key	201962	2180
+C	Corrupted Resolve	204143	2140
+C	Corrupted Roots	206284	2537
+C	Corrupted Shapeshifter	208822	5533
+C	Corrupted Zendikon	214356	4006
+C	Corrupting Licid	218363	4716
+C	Corruption of Towashi	223080	6733
+C	Corsair Captain	229814	3757
+C	Corsairs of Umbar	233572	5946
+C	Coruscation Mage	239519	2812
+C	Cosima, God of the Voyage	242332	16317
 F	Cosima, God of the Voyage	The Omenkeel
-C	Cosi's Ravager	258634	3116
-C	Cosi's Trickster	261751	2533
-C	Cosmic Crucible	264285	4790
-C	Cosmic Cube	269076	6655
-C	Cosmic Epiphany	275732	1944
-C	Cosmic Horror	277677	4239
-C	Cosmic Hunger	281917	3519
-C	Cosmic Intervention	285437	6510
-C	Cosmic Larva	291948	2475
-C	Cosmic Rebirth	294424	5341
-C	Cosmic Sovereign	299766	6081
-C	Cosmic Spider-Man	305848	3546
+C	Cosi's Ravager	258650	3116
+C	Cosi's Trickster	261767	2533
+C	Cosmic Crucible	264301	4790
+C	Cosmic Cube	269092	6655
+C	Cosmic Epiphany	275748	1944
+C	Cosmic Horror	277693	4239
+C	Cosmic Hunger	281933	3519
+C	Cosmic Intervention	285453	6510
+C	Cosmic Larva	291964	2475
+C	Cosmic Rebirth	294440	5341
+C	Cosmic Sovereign	299782	6081
+C	Cosmic Spider-Man	305864	3546
 A	Scions of the Ur-Spider
-C	Cosmium Blast	309395	1916
-C	Cosmium Confluence	311312	6807
-C	Cosmogoyf	318120	2460
-C	Cosmogrand Zenith	320581	4388
-C	Cosmos Charger	324970	3028
-C	Cosmos Elixir	327999	4046
-C	Cosmotronic Wave	332046	3297
-C	Cost of Brilliance	335344	3104
-C	Costly Plunder	338449	1493
-C	Costume Closet	339943	4938
-C	Costume Shop	344882	2537
-C	Cottontail Caretaker	347420	4084
-C	Council Guardian	351505	5684
-C	Council of Advisors	357190	2040
-C	Council of Echoes	359231	4225
-C	Council of Reeds	363457	3839
-C	Council of the Absolute	367297	4030
-C	Council's Deliberation	371328	2830
-C	Council's Judgment	374159	3232
-C	Counsel of the Soratami	377392	1131
-C	Count Nefaria	378524	2304
-C	Count on Luck	380829	4600
-C	Counterbalance	385430	4314
-C	Counterbore	389745	5995
-C	Counterflux	395741	2663
-C	Counterintelligence	398405	1819
-C	Counterlash	400225	2845
-C	Countermand	403071	2207
-C	Counterpoint	405279	4724
-C	Countersculpt	410004	3277
-C	Counterspell	413282	1234
-C	Countersquall	414517	2258
-C	Countervailing Winds	416776	2304
-C	Countless Gears Renegade	419081	2939
-C	Country Roads	422021	4635
-C	Countryside Crusher	426657	6600
-C	Courage in Crisis	433258	2736
-C	Courageous Goblin	435995	3119
-C	Courageous Outrider	439115	3262
-C	Courageous Resolve	442378	7944
-C	Courier Bat	450323	3918
-C	Courier Griffin	454242	2133
-C	Courier Hawk	456376	865
-C	Courier of Comestibles	457242	5276
-C	Courier's Briefcase	462519	3683
-C	Courier's Capsule	466203	1342
-C	Courser of Kruphix	467546	4163
-C	Coursers' Accord	471710	2437
-C	Court Archers	474148	1163
+C	Cosmium Blast	309411	1916
+C	Cosmium Confluence	311328	6807
+C	Cosmogoyf	318136	2460
+C	Cosmogrand Zenith	320597	4388
+C	Cosmos Charger	324986	3028
+C	Cosmos Elixir	328015	4046
+C	Cosmotronic Wave	332062	3297
+C	Cost of Brilliance	335360	3104
+C	Costly Plunder	338465	1493
+C	Costume Closet	339959	4938
+C	Costume Shop	344898	2537
+C	Cottontail Caretaker	347436	4084
+C	Council Guardian	351521	5684
+C	Council of Advisors	357206	2040
+C	Council of Echoes	359247	4225
+C	Council of Reeds	363473	3839
+C	Council of the Absolute	367313	4030
+C	Council's Deliberation	371344	2830
+C	Council's Judgment	374175	3232
+C	Counsel of the Soratami	377408	1131
+C	Count Nefaria	378540	2304
+C	Count on Luck	380845	4600
+C	Counterbalance	385446	4314
+C	Counterbore	389761	5995
+C	Counterflux	395757	2663
+C	Counterintelligence	398421	1819
+C	Counterlash	400241	2845
+C	Countermand	403087	2207
+C	Counterpoint	405295	4724
+C	Countersculpt	410020	3277
+C	Counterspell	413298	1234
+C	Countersquall	414533	2258
+C	Countervailing Winds	416792	2304
+C	Countless Gears Renegade	419097	2939
+C	Country Roads	422037	4635
+C	Countryside Crusher	426673	6600
+C	Courage in Crisis	433274	2736
+C	Courageous Goblin	436011	3119
+C	Courageous Outrider	439131	3262
+C	Courageous Resolve	442394	7944
+C	Courier Bat	450339	3918
+C	Courier Griffin	454258	2133
+C	Courier Hawk	456392	865
+C	Courier of Comestibles	457258	5276
+C	Courier's Briefcase	462535	3683
+C	Courier's Capsule	466219	1342
+C	Courser of Kruphix	467562	4163
+C	Coursers' Accord	471726	2437
+C	Court Archers	474164	1163
 #	records/0045.json
 C	Court Cleric	23	2306
 C	Court Homunculus	2330	2106
@@ -7994,24 +7994,24 @@ C	Down	451327	3215
 F	Down	Dirty
 P	Down // Dirty
 C	Down, Down to Goblin-town	454543	5143
-C	Down for Repairs	459687	3498
-C	Down in the Valley	463186	6315
-C	Downdraft	469502	2702
-C	Downhill Charge	472205	2880
-C	Downpour	475086	1574
-C	Downsize	476661	2032
-C	Downwind Ambusher	478694	4742
-C	Dowsing Dagger	483437	6507
+C	Down for Repairs	459687	3506
+C	Down in the Valley	463194	6315
+C	Downdraft	469510	2702
+C	Downhill Charge	472213	2880
+C	Downpour	475094	1574
+C	Downsize	476669	2032
+C	Downwind Ambusher	478702	4742
+C	Dowsing Dagger	483445	6507
 F	Dowsing Dagger	Lost Vale
-C	Dowsing Device	489945	7222
+C	Dowsing Device	489953	7222
 F	Dowsing Device	Geode Grotto
-C	Dowsing Shaman	497168	2155
-C	Dr. Beverly Crusher	499324	3813
-C	Dr. Eggman	503138	5621
-C	Dr. Joseph M'Benga	508760	4071
-C	Dr. Leonard "Bones" McCoy	512832	9948
-C	Dr. Madison Li	522781	5778
-C	Dr. McCoy, Surly Surgeon	528560	5547
+C	Dowsing Shaman	497176	2155
+C	Dr. Beverly Crusher	499332	3813
+C	Dr. Eggman	503146	5621
+C	Dr. Joseph M'Benga	508768	4071
+C	Dr. Leonard "Bones" McCoy	512840	9948
+C	Dr. Madison Li	522789	5778
+C	Dr. McCoy, Surly Surgeon	528568	5547
 #	records/0060.json
 C	Dr. Pulaski, Cynical Clinician	23	2295
 C	Drach'Nyen	2319	6687
@@ -8184,93 +8184,93 @@ C	Dread of Night	114870	1474
 C	Dread Presence	116345	4528
 C	Dread Reaper	120874	2035
 C	Dread Return	122910	2324
-C	Dread Rider	125235	1798
-C	Dread Shade	127034	1520
-C	Dread Slag	128555	2381
-C	Dread Slaver	130937	3976
-C	Dread Specter	134914	5955
-C	Dread Statuary	140870	2473
-C	Dread Summons	143344	3612
-C	Dread Tiller	146957	5237
-C	Dread Wanderer	152195	3973
-C	Dread Warlock	156169	1649
-C	Dread Wight	157819	8646
-C	Dreadbore	166466	1548
-C	Dreadbringer Lampads	168015	3288
-C	Dreaded Bat-Cloud	171304	2138
-C	Dreadfeast Demon	173443	4028
-C	Dreadful Apathy	177472	2677
-C	Dreadful as the Storm	180150	2074
-C	Dreadhorde Arcanist	182225	4704
-C	Dreadhorde Butcher	186930	4706
-C	Dreadhorde Invasion	191637	5354
-C	Dreadhorde Twins	196992	4052
-C	Dreadhound	201045	5736
-C	Dreadlight Monstrosity	206782	3473
-C	Dreadmalkin	210256	2527
-C	Dreadmaw's Ire	212784	4963
-C	Dreadmobile	217748	2286
-C	Dreadship Reef	220035	3303
-C	Dreadwaters	223339	1707
-C	Dreadwing	225047	1628
-C	Dreadwing Scavenger	226676	5350
-C	Dreadwurm	232027	3020
-C	Dream Beavers	235048	3707
-C	Dream Cache	238756	3008
-C	Dream Chisel	241765	1769
-C	Dream Coat	243535	2934
-C	Dream Devourer	246470	4242
-C	Dream Eater	250713	4987
-C	Dream Fighter	255701	5048
-C	Dream Fracture	260750	2611
-C	Dream Halls	263362	2362
-C	Dream Harvest	265725	5309
-C	Dream Leash	271035	2962
-C	Dream Pillager	273998	5497
-C	Dream Prowler	279496	1795
-C	Dream Salvage	281292	2024
-C	Dream Seizer	283317	3038
-C	Dream Spoilers	286356	3654
-C	Dream Stalker	290011	2716
-C	Dream Strix	292728	4076
-C	Dream Thief	296805	2569
-C	Dream-Thief's Bandana	299375	6406
-C	Dream Thrush	305782	2440
-C	Dream Tides	308223	7225
-C	Dream Trawler	315449	4489
-C	Dream Twist	319939	1538
-C	Dreamborn Muse	321478	2796
-C	Dreamcaller Siren	324275	4198
-C	Dreamcatcher	328474	2609
-C	Dreamdew Entrancer	331084	4014
-C	Dreamdrinker Vampire	335099	3168
-C	Dreampod Druid	338268	2831
-C	Dreamroot Cascade	341100	2955
-C	Dream's Grip	344056	2632
-C	Dreams of Laguna	346689	2512
-C	Dreams of Steel and Oil	349202	6008
-C	Dreams of the Dead	355211	4499
-C	Dreamscape Artist	359711	2492
-C	Dreamshackle Geist	362204	4015
-C	Dreamshaper Shaman	366220	4596
-C	Dreamspoiler Witches	370817	3016
-C	Dreamstalker Manticore	373834	3091
-C	Dreamstealer	376926	3327
-C	Dreamstone Hedron	380254	1878
-C	Dreamtail Heron	382133	2165
-C	Dreamtide Whale	384299	3319
-C	Dreamwinder	387619	2716
-C	Dredge	390336	1700
-C	Dredge the Mire	392037	3798
-C	Dredger's Insight	395836	6962
-C	Dredging Claw	402799	4112
-C	Dreg Mangler	406912	1232
-C	Dreg Reaver	408145	739
-C	Dreg Recycler	408885	2396
-C	Dregs of Sorrow	411282	2413
-C	Dregscape Sliver	413696	2386
-C	Dregscape Zombie	416083	1221
-C	Drekavac	417305	2760
+C	Dread Rider	125235	1826
+C	Dread Shade	127062	1520
+C	Dread Slag	128583	2381
+C	Dread Slaver	130965	3976
+C	Dread Specter	134942	5955
+C	Dread Statuary	140898	2473
+C	Dread Summons	143372	3612
+C	Dread Tiller	146985	5237
+C	Dread Wanderer	152223	3973
+C	Dread Warlock	156197	1649
+C	Dread Wight	157847	8646
+C	Dreadbore	166494	1548
+C	Dreadbringer Lampads	168043	3288
+C	Dreaded Bat-Cloud	171332	2138
+C	Dreadfeast Demon	173471	4028
+C	Dreadful Apathy	177500	2677
+C	Dreadful as the Storm	180178	2074
+C	Dreadhorde Arcanist	182253	4704
+C	Dreadhorde Butcher	186958	4706
+C	Dreadhorde Invasion	191665	5354
+C	Dreadhorde Twins	197020	4052
+C	Dreadhound	201073	5736
+C	Dreadlight Monstrosity	206810	3473
+C	Dreadmalkin	210284	2527
+C	Dreadmaw's Ire	212812	4963
+C	Dreadmobile	217776	2286
+C	Dreadship Reef	220063	3303
+C	Dreadwaters	223367	1707
+C	Dreadwing	225075	1628
+C	Dreadwing Scavenger	226704	5350
+C	Dreadwurm	232055	3020
+C	Dream Beavers	235076	3707
+C	Dream Cache	238784	3008
+C	Dream Chisel	241793	1769
+C	Dream Coat	243563	2934
+C	Dream Devourer	246498	4242
+C	Dream Eater	250741	4987
+C	Dream Fighter	255729	5048
+C	Dream Fracture	260778	2611
+C	Dream Halls	263390	2362
+C	Dream Harvest	265753	5309
+C	Dream Leash	271063	2962
+C	Dream Pillager	274026	5497
+C	Dream Prowler	279524	1795
+C	Dream Salvage	281320	2024
+C	Dream Seizer	283345	3038
+C	Dream Spoilers	286384	3654
+C	Dream Stalker	290039	2716
+C	Dream Strix	292756	4076
+C	Dream Thief	296833	2569
+C	Dream-Thief's Bandana	299403	6406
+C	Dream Thrush	305810	2440
+C	Dream Tides	308251	7225
+C	Dream Trawler	315477	4489
+C	Dream Twist	319967	1538
+C	Dreamborn Muse	321506	2796
+C	Dreamcaller Siren	324303	4198
+C	Dreamcatcher	328502	2609
+C	Dreamdew Entrancer	331112	4014
+C	Dreamdrinker Vampire	335127	3168
+C	Dreampod Druid	338296	2831
+C	Dreamroot Cascade	341128	2955
+C	Dream's Grip	344084	2632
+C	Dreams of Laguna	346717	2512
+C	Dreams of Steel and Oil	349230	6008
+C	Dreams of the Dead	355239	4499
+C	Dreamscape Artist	359739	2492
+C	Dreamshackle Geist	362232	4015
+C	Dreamshaper Shaman	366248	4596
+C	Dreamspoiler Witches	370845	3016
+C	Dreamstalker Manticore	373862	3091
+C	Dreamstealer	376954	3327
+C	Dreamstone Hedron	380282	1878
+C	Dreamtail Heron	382161	2165
+C	Dreamtide Whale	384327	3319
+C	Dreamwinder	387647	2716
+C	Dredge	390364	1700
+C	Dredge the Mire	392065	3798
+C	Dredger's Insight	395864	6962
+C	Dredging Claw	402827	4112
+C	Dreg Mangler	406940	1232
+C	Dreg Reaver	408173	739
+C	Dreg Recycler	408913	2396
+C	Dregs of Sorrow	411310	2413
+C	Dregscape Sliver	413724	2386
+C	Dregscape Zombie	416111	1221
+C	Drekavac	417333	2760
 #	records/0062.json
 C	Drelnoch	23	2188
 C	Drench the Soil in Their Blood	2212	3635
@@ -22337,114 +22337,114 @@ C	Pileated Provisioner	60271	2977
 C	Pilfer	63249	2166
 C	Pilfered Plans	65416	1714
 C	Pilfering Hawk	67131	2375
-C	Pilfering Imp	69507	2596
-C	Pilgrim of Justice	72104	5084
-C	Pilgrim of the Ages	77189	4107
-C	Pilgrim of the Fires	81297	945
-C	Pilgrim of Virtue	82243	5122
-C	Pilgrim's Eye	87366	3174
-C	Pili-Pala	90541	1498
-C	Pillage	92040	1649
-C	Pillage the Bog	93690	2908
-C	Pillaging Horde	96599	2990
-C	Pillar Launch	99590	2038
-C	Pillar of Flame	101629	2535
-C	Pillar of Light	104165	1926
-C	Pillar of Origins	106092	2800
-C	Pillar of the Paruns	108893	1797
-C	Pillar of War	110691	1977
-C	Pillar Tombs of Aku	112669	5050
-C	Pillardrop Rescuer	117720	3132
-C	Pillardrop Warden	120853	2622
-C	Pillarfield Ox	123476	737
-C	Pillory of the Sleepless	124214	4478
-C	Pin Collection	128693	4378
-C	Pin to the Earth	133072	1741
-C	Pincer Spider	134814	1654
-C	Pincher Beetles	136469	931
-C	Pinchy McStingbutt	137401	3800
-C	Pine Barrens	141202	3446
-C	Pine Walker	144649	2613
-C	Pinecone Strike	147263	3187
-C	Pinecrest Ridge	150451	3795
-C	Pinion Feast	154247	2687
-C	Pink Horror	156935	5161
-C	Pinnacle Emissary	162097	3618
-C	Pinnacle Kill-Ship	165716	3941
-C	Pinnacle Monk	169658	5644
+C	Pilfering Imp	69507	2612
+C	Pilgrim of Justice	72120	5084
+C	Pilgrim of the Ages	77205	4107
+C	Pilgrim of the Fires	81313	945
+C	Pilgrim of Virtue	82259	5122
+C	Pilgrim's Eye	87382	3174
+C	Pili-Pala	90557	1498
+C	Pillage	92056	1649
+C	Pillage the Bog	93706	2908
+C	Pillaging Horde	96615	2990
+C	Pillar Launch	99606	2038
+C	Pillar of Flame	101645	2535
+C	Pillar of Light	104181	1926
+C	Pillar of Origins	106108	2800
+C	Pillar of the Paruns	108909	1797
+C	Pillar of War	110707	1977
+C	Pillar Tombs of Aku	112685	5050
+C	Pillardrop Rescuer	117736	3132
+C	Pillardrop Warden	120869	2622
+C	Pillarfield Ox	123492	737
+C	Pillory of the Sleepless	124230	4478
+C	Pin Collection	128709	4378
+C	Pin to the Earth	133088	1741
+C	Pincer Spider	134830	1654
+C	Pincher Beetles	136485	931
+C	Pinchy McStingbutt	137417	3800
+C	Pine Barrens	141218	3446
+C	Pine Walker	144665	2613
+C	Pinecone Strike	147279	3187
+C	Pinecrest Ridge	150467	3795
+C	Pinion Feast	154263	2687
+C	Pink Horror	156951	5161
+C	Pinnacle Emissary	162113	3618
+C	Pinnacle Kill-Ship	165732	3941
+C	Pinnacle Monk	169674	5644
 F	Pinnacle Monk	Mystic Peak
-C	Pinnacle of Rage	175303	1586
-C	Pinnacle Starcage	176890	6831
-C	Pinpoint Avalanche	183722	1726
-C	Pious Evangel	185449	6207
+C	Pinnacle of Rage	175319	1586
+C	Pinnacle Starcage	176906	6831
+C	Pinpoint Avalanche	183738	1726
+C	Pious Evangel	185465	6207
 F	Pious Evangel	Wayward Disciple
-C	Pious Interdiction	191657	2931
-C	Pious Kitsune	194589	5196
-C	Pious Warrior	199786	2506
-C	Pious Wayfarer	202293	2781
-C	Pip-Boy 3000	205075	4977
-C	Piper of the Swarm	210053	3597
-C	Piper Wright, Publick Reporter	213651	5379
-C	Piper's Melody	219031	2561
-C	Pippin, Guard of the Citadel	221593	3152
-C	Pippin, Warden of Isengard	224746	3799
-C	Pippin's Bravery	228546	3545
-C	Pipsqueak, Rebel Strongarm	232092	1999
-C	Pir, Imaginative Rascal	234092	3686
-C	Piracy	237779	2623
-C	Piracy Charm	240403	3509
-C	Piranha Fly	243913	1993
-C	Piranha Marsh	245907	3854
-C	Pirate Hat	249762	4186
-C	Pirate Peddlers	253949	2571
-C	Pirate Ship	256521	3781
-C	Pirated Copy	260303	4734
-C	Pirate's Cutlass	265038	3494
-C	Pirate's Landing	268533	3377
-C	Pirate's Pillage	271911	3252
-C	Pirate's Prize	275164	2276
-C	Pir's Whim	277441	6795
-C	Piru, the Volatile	284237	4297
-C	Piston-Fist Cyclops	288535	2633
-C	Piston Sledge	291169	3318
-C	Pistus Strike	294488	2239
-C	Pit Automaton	296728	4143
-C	Pit Fight	300872	2855
-C	Pit Imp	303728	1719
-C	Pit Keeper	305448	3532
-C	Pit of Offerings	308981	5598
-C	Pit Raptor	314580	2435
-C	Pit Scorpion	317016	2848
-C	Pit Spawn	319865	3912
-C	Pit Trap	323778	2106
-C	Pitchburn Devils	325885	2181
-C	Pitchstone Wall	328067	3003
-C	Pitfall Trap	331071	3050
-C	Pith Driller	334122	2577
-C	Pithing Needle	336700	2715
-C	Pitiless Carnage	339416	3669
-C	Pitiless Fists	343086	4387
-C	Pitiless Gorgon	347474	835
-C	Pitiless Horde	348310	2537
-C	Pitiless Plunderer	350848	3104
-C	Pitiless Pontiff	353953	2549
-C	Pitiless Vizier	356503	2915
-C	Pixie Guide	359419	3198
-C	Pixie Illusionist	362618	3662
-C	Pixie Queen	366281	1629
-C	Pizza Face, Gastromancer	367911	7661
-C	Placid Rottentail	375573	2478
-C	Plagiarize	378052	3497
-C	Plagon, Lord of the Beach	381550	5350
-C	Plague Beetle	386901	975
-C	Plague Belcher	387877	4704
-C	Plague Boiler	392582	5470
-C	Plague Dogs	398053	3334
-C	Plague Drone	401388	2852
-C	Plague Engineer	404241	3259
-C	Plague Fiend	407501	2873
-C	Plague Mare	410375	3363
-C	Plague Myr	413739	1496
+C	Pious Interdiction	191673	2931
+C	Pious Kitsune	194605	5196
+C	Pious Warrior	199802	2506
+C	Pious Wayfarer	202309	2781
+C	Pip-Boy 3000	205091	4977
+C	Piper of the Swarm	210069	3597
+C	Piper Wright, Publick Reporter	213667	5379
+C	Piper's Melody	219047	2561
+C	Pippin, Guard of the Citadel	221609	3152
+C	Pippin, Warden of Isengard	224762	3799
+C	Pippin's Bravery	228562	3545
+C	Pipsqueak, Rebel Strongarm	232108	1999
+C	Pir, Imaginative Rascal	234108	3686
+C	Piracy	237795	2623
+C	Piracy Charm	240419	3509
+C	Piranha Fly	243929	1993
+C	Piranha Marsh	245923	3854
+C	Pirate Hat	249778	4186
+C	Pirate Peddlers	253965	2571
+C	Pirate Ship	256537	3781
+C	Pirated Copy	260319	4734
+C	Pirate's Cutlass	265054	3494
+C	Pirate's Landing	268549	3377
+C	Pirate's Pillage	271927	3252
+C	Pirate's Prize	275180	2276
+C	Pir's Whim	277457	6795
+C	Piru, the Volatile	284253	4297
+C	Piston-Fist Cyclops	288551	2633
+C	Piston Sledge	291185	3318
+C	Pistus Strike	294504	2239
+C	Pit Automaton	296744	4143
+C	Pit Fight	300888	2855
+C	Pit Imp	303744	1719
+C	Pit Keeper	305464	3532
+C	Pit of Offerings	308997	5598
+C	Pit Raptor	314596	2435
+C	Pit Scorpion	317032	2848
+C	Pit Spawn	319881	3912
+C	Pit Trap	323794	2106
+C	Pitchburn Devils	325901	2181
+C	Pitchstone Wall	328083	3003
+C	Pitfall Trap	331087	3050
+C	Pith Driller	334138	2577
+C	Pithing Needle	336716	2715
+C	Pitiless Carnage	339432	3669
+C	Pitiless Fists	343102	4387
+C	Pitiless Gorgon	347490	835
+C	Pitiless Horde	348326	2537
+C	Pitiless Plunderer	350864	3104
+C	Pitiless Pontiff	353969	2549
+C	Pitiless Vizier	356519	2915
+C	Pixie Guide	359435	3198
+C	Pixie Illusionist	362634	3662
+C	Pixie Queen	366297	1629
+C	Pizza Face, Gastromancer	367927	7661
+C	Placid Rottentail	375589	2478
+C	Plagiarize	378068	3497
+C	Plagon, Lord of the Beach	381566	5350
+C	Plague Beetle	386917	975
+C	Plague Belcher	387893	4704
+C	Plague Boiler	392598	5470
+C	Plague Dogs	398069	3334
+C	Plague Drone	401404	2852
+C	Plague Engineer	404257	3259
+C	Plague Fiend	407517	2873
+C	Plague Mare	410391	3363
+C	Plague Myr	413755	1496
 #	records/0168.json
 C	Plague Nurse	23	3062
 C	Plague of Vermin	3086	12312
@@ -23505,12 +23505,12 @@ C	Rafiq of the Many	404581	2738
 C	Raft Security Officer	407320	2219
 C	Rafter Demon	409540	2832
 C	Rag Dealer	412373	2282
-C	Rag Man	414656	2713
-C	Ragamuffin Raptor	417370	3081
-C	Ragamuffyn	420452	2024
-C	Ragavan, Nimble Pilferer	422477	6484
-C	Rage Extractor	428962	3298
-C	Rage Forger	432261	5001
+C	Rag Man	414656	2721
+C	Ragamuffin Raptor	417378	3081
+C	Ragamuffyn	420460	2024
+C	Ragavan, Nimble Pilferer	422485	6484
+C	Rage Extractor	428970	3298
+C	Rage Forger	432269	5001
 #	records/0176.json
 C	Rage into the Valley	23	3160
 C	Rage Nimbus	3184	2601
@@ -31431,101 +31431,101 @@ C	The Thing, Ben Grimm	147516	2734
 C	The Third Doctor	150251	5729
 C	The Thirteenth Doctor	155981	4746
 C	The Three Seasons	160728	4941
-C	The Torment of Gollum	165670	3640
-C	The Toymaker's Trap	169311	6392
-C	The Traveler	175704	2324
-C	The Trickster-God's Heist	178029	6236
-C	The Triumph of Anax	184266	5122
-C	The Twelfth Doctor	189389	4948
-C	The Unagi of Kyoshi Island	194338	2672
-C	The Unbeatable Squirrel Girl	197011	5669
-C	The Underworld Cookbook	202681	3960
-C	The Unicomplex	206642	5936
-C	The Unluckiest Planeswalker	212579	8062
-C	The Unspeakable	220642	3406
-C	The Ur-Dragon	224049	5184
-C	The Ur-Sphinx	229234	7876
-C	The Valeyard	237111	2830
-C	The Value Knight	239942	4850
-C	The Very Soil Shall Shake	244793	3326
-C	The Vision	248120	5088
-C	The Vision and Scarlet Witch	253209	3017
-C	The Walls of Ba Sing Se	256227	1747
-C	The Wanderer	257975	3712
-C	The Wandering Emperor	261688	7317
-C	The Wandering Minstrel	269006	6123
-C	The Wandering Rescuer	275130	2184
-C	The War Doctor	277315	7430
-C	The War Games	284746	6624
-C	The War in Heaven	291371	5977
-C	The Warring Triad	297349	3347
-C	The Wasp, Janet Van Dyne	300697	2997
-C	The Wasp, Winsome Avenger	303695	4008
-C	The Watcher in the Water	307704	8737
-C	The Water Crystal	316442	4630
-C	The Weatherseed Treaty	321073	5655
-C	The Weaver King	326729	5233
-C	The Wedding of River Song	331963	7498
-C	The Western Cloud	339462	5094
-C	The Whizzer, Classic Speedster	344557	1011
-C	The Wilds	345569	7064
-C	The Wind Crystal	352634	4386
-C	The Windy City	357021	10819
-C	The Wise Mothman	367841	6196
-C	The Wise Sable	374038	5426
-C	The Witch's Vanity	379465	4844
-C	The Wondrous Wasp	384310	5318
-C	The World Spell	389629	4366
-C	The World Tree	393996	6289
-C	The Wrath of Khan	400286	7026
-C	The Wretched	407313	2795
-C	The Zephyr Maze	410109	3915
-C	Theater of Horrors	414025	5329
-C	Theft of Dreams	419355	1852
-C	Their Name Is Death	421208	1415
-C	Their Number Is Legion	422624	5241
-C	Thelon of Havenwood	427866	3454
-C	Thelonite Druid	431321	2424
-C	Thelonite Hermit	433746	3723
-C	Thelonite Monk	437470	2418
-C	Thelon's Chant	439889	4962
-C	Thelon's Curse	444852	7215
-C	Themberchaud	452068	5527
-C	Then, Dreadmaws Ate Everyone	457596	2089
-C	Thendar, the Overminer	459686	5638
-C	Théoden, King of Rohan	465325	2779
-C	Theoretical Duplication	468105	3750
-C	Theoretical Necromancer	471856	2620
-C	Theorist's Proxy	474477	5971
-C	Theorist's Sanctum	480449	3754
-C	Theorix Annex	484204	2897
-C	Theorix Charm	487102	4488
-C	Theorix Metamage	491591	4731
+C	The Torment of Gollum	165670	3648
+C	The Toymaker's Trap	169319	6392
+C	The Traveler	175712	2324
+C	The Trickster-God's Heist	178037	6236
+C	The Triumph of Anax	184274	5122
+C	The Twelfth Doctor	189397	4948
+C	The Unagi of Kyoshi Island	194346	2672
+C	The Unbeatable Squirrel Girl	197019	5669
+C	The Underworld Cookbook	202689	3960
+C	The Unicomplex	206650	5936
+C	The Unluckiest Planeswalker	212587	8062
+C	The Unspeakable	220650	3406
+C	The Ur-Dragon	224057	5184
+C	The Ur-Sphinx	229242	7876
+C	The Valeyard	237119	2830
+C	The Value Knight	239950	4850
+C	The Very Soil Shall Shake	244801	3326
+C	The Vision	248128	5088
+C	The Vision and Scarlet Witch	253217	3017
+C	The Walls of Ba Sing Se	256235	1747
+C	The Wanderer	257983	3712
+C	The Wandering Emperor	261696	7317
+C	The Wandering Minstrel	269014	6123
+C	The Wandering Rescuer	275138	2184
+C	The War Doctor	277323	7430
+C	The War Games	284754	6624
+C	The War in Heaven	291379	5977
+C	The Warring Triad	297357	3347
+C	The Wasp, Janet Van Dyne	300705	2997
+C	The Wasp, Winsome Avenger	303703	4008
+C	The Watcher in the Water	307712	8737
+C	The Water Crystal	316450	4630
+C	The Weatherseed Treaty	321081	5655
+C	The Weaver King	326737	5233
+C	The Wedding of River Song	331971	7498
+C	The Western Cloud	339470	5094
+C	The Whizzer, Classic Speedster	344565	1011
+C	The Wilds	345577	7064
+C	The Wind Crystal	352642	4386
+C	The Windy City	357029	10819
+C	The Wise Mothman	367849	6196
+C	The Wise Sable	374046	5426
+C	The Witch's Vanity	379473	4844
+C	The Wondrous Wasp	384318	5318
+C	The World Spell	389637	4366
+C	The World Tree	394004	6289
+C	The Wrath of Khan	400294	7026
+C	The Wretched	407321	2795
+C	The Zephyr Maze	410117	3915
+C	Theater of Horrors	414033	5329
+C	Theft of Dreams	419363	1852
+C	Their Name Is Death	421216	1415
+C	Their Number Is Legion	422632	5241
+C	Thelon of Havenwood	427874	3454
+C	Thelonite Druid	431329	2424
+C	Thelonite Hermit	433754	3723
+C	Thelonite Monk	437478	2418
+C	Thelon's Chant	439897	4962
+C	Thelon's Curse	444860	7215
+C	Themberchaud	452076	5527
+C	Then, Dreadmaws Ate Everyone	457604	2089
+C	Thendar, the Overminer	459694	5638
+C	Théoden, King of Rohan	465333	2779
+C	Theoretical Duplication	468113	3750
+C	Theoretical Necromancer	471864	2620
+C	Theorist's Proxy	474485	5971
+C	Theorist's Sanctum	480457	3754
+C	Theorix Annex	484212	2897
+C	Theorix Charm	487110	4488
+C	Theorix Metamage	491599	4731
 F	Theorix Metamage	Omit Variables
-C	There and Back Again	496323	5348
-C	There Is No Refuge	501672	3104
-C	There's Coffee in that Nebula	504777	3250
-C	Thermal Blast	508028	2161
-C	Thermal Flux	510190	5150
-C	Thermal Glider	515341	945
-C	Thermal Navigator	516287	1613
-C	Thermo-Alchemist	517901	3082
-C	Thermokarst	520984	2450
-C	Thermopod	523435	2124
-C	Theros Charm	525560	4742
-C	Thespian's Stage	530303	2331
-C	They Came from the Pipes	532635	4973
-C	They Went This Way	537609	3309
-C	Thick-Skinned Goblin	540919	2763
-C	Thickest in the Thicket	543683	5966
-C	Thicket Basilisk	549650	5977
-C	Thicket Crasher	555628	2022
-C	Thicket Elemental	557651	4086
-C	Thief of Blood	561738	3956
-C	Thief of Existence	565695	6745
-C	Thief of Hope	572441	3355
-C	Thief of Sanity	575797	7053
-C	Thief's Knife	582851	4128
+C	There and Back Again	496331	5348
+C	There Is No Refuge	501680	3104
+C	There's Coffee in that Nebula	504785	3250
+C	Thermal Blast	508036	2161
+C	Thermal Flux	510198	5150
+C	Thermal Glider	515349	945
+C	Thermal Navigator	516295	1613
+C	Thermo-Alchemist	517909	3082
+C	Thermokarst	520992	2450
+C	Thermopod	523443	2124
+C	Theros Charm	525568	4742
+C	Thespian's Stage	530311	2331
+C	They Came from the Pipes	532643	4973
+C	They Went This Way	537617	3309
+C	Thick-Skinned Goblin	540927	2763
+C	Thickest in the Thicket	543691	5966
+C	Thicket Basilisk	549658	5977
+C	Thicket Crasher	555636	2022
+C	Thicket Elemental	557659	4086
+C	Thief of Blood	561746	3956
+C	Thief of Existence	565703	6745
+C	Thief of Hope	572449	3355
+C	Thief of Sanity	575805	7053
+C	Thief's Knife	582859	4128
 #	records/0236.json
 C	Thieves' Auction	23	6135
 C	Thieves' Fortune	6159	2323
