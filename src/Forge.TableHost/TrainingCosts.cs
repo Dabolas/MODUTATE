@@ -71,7 +71,37 @@ public sealed partial class HeadlessMatch
 
     // A target-sensitive raise must be priced twice: while offering the
     // spell and while presenting its real targets. Keep cheap alternatives.
-    JValue[] TrainingAffordableTargets(JValue spell,JValue[] options)
+    JValue[] TrainingAffordableTargets(JValue spell,JValue[] options)=>TrainingTargetQuote(spell,spell,options);
+
+    // A modal spell prices the root spell, but its chosen mode owns the targets.
+    // Probe only a single non-repeated mode. Other modal chains retain their normal quote.
+    bool SingleCharm(JValue spell)=>BotApi(spell)=="Charm" &&
+        BotParameter(spell,"CharmNum") is "" or "1" &&
+        BotParameter(spell,"MinCharmNum") is "" or "1" &&
+        BotParameter(spell,"CanRepeatModes")=="" && BotParameter(spell,"Pawprint")=="";
+
+    JValue[] TrainingModalTargets(JValue spell,JValue mode,JValue[] options)=>
+        SingleCharm(spell)?TrainingTargetQuote(spell,mode,options):options;
+
+    JValue[] TrainingSingleModes(JValue spell,JValue[] legal)
+    {
+        if(!B(spell,"isSpell")||B(spell,"isCopied")||!SingleCharm(spell)||HasModeCosts(spell,legal))
+            return legal;
+        bool Eligible(JValue mode){
+            if(!B(mode,"usesTargeting") || C(mode,"getMinTargets","()I").Int!=1 ||
+               C(mode,"getMaxTargets","()I").Int!=1 || B(mode,"isDividedAsYouChoose"))return true;
+            var host=C(spell,"getHostCard","()Lforge/game/card/Card;");
+            var copy=C(spell,"copy","(Lforge/game/card/Card;Z)Lforge/game/spellability/SpellAbility;",host,JValue.I(1));
+            C(copy,"setSubAbility","(Lforge/game/spellability/AbilitySub;)V",default(JValue));
+            S("forge/game/ability/effects/CharmEffect","chainAbilities",
+                "(Lforge/game/spellability/SpellAbility;Ljava/util/List;)V",copy,g.Rt.ListOf([mode]));
+            return SelectTargets(copy);
+        }
+        JValue[] Filter()=>legal.Where(Eligible).ToArray();
+        return checkingActions?Filter():CastingProbe(Filter);
+    }
+
+    JValue[] TrainingTargetQuote(JValue spell,JValue targetOwner,JValue[] options)
     {
         var host=C(spell,"getHostCard","()"+BotCard);
         bool TargetRaise(JValue source)=>Items(C(source,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")).Any(s=>
@@ -82,7 +112,7 @@ public sealed partial class HeadlessMatch
             item=>BotIsCard(item)&&B(item,"isInPlay")&&!B(item,"isFaceDown"),TargetRaise))return options;
         int seat=Seat(C(spell,"getActivatingPlayer","()"+BotPlayer));
         if(seat is <0 or >1)throw new HostDecisionGap("missing payer for costed targets");
-        var targets=C(spell,"getTargets","()Lforge/game/spellability/TargetChoices;");
+        var targets=C(targetOwner,"getTargets","()Lforge/game/spellability/TargetChoices;");
         bool Fund(JValue candidate){
             if(C(targets,"add","(Lforge/game/GameObject;)Z",candidate).Int==0)return false;
             try{return CanFundVariant(spell,seat);}

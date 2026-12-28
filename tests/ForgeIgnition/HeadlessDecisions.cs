@@ -208,6 +208,8 @@ public sealed partial class HeadlessMatch
         return Subset(kind,legal,Math.Min(min,legal.Length),Math.Min(max,legal.Length));
     }
     private Func<JValue,JValue[],JValue[]>? costedSpellTargets { get;set; }
+    private Func<JValue,JValue[],JValue[]>? costedSingleModes { get;set; }
+    private Func<JValue,JValue,JValue[],JValue[]>? costedModeTargets { get;set; }
     private bool SelectTargets(JValue ability)=>SelectTargets(ability,null,default,[]);
     private bool SelectTargets(JValue ability,int? fixedCount,JValue filter,int[] allocations,int? maximumCount=null,
         Func<string,int,int,int>? chooseNumber=null,Func<string,JValue[],JValue>? chooseTarget=null)
@@ -256,6 +258,9 @@ public sealed partial class HeadlessMatch
                 if(costedSpellTargets is not null && ReferenceEquals(sa.Reference,ability.Reference) &&
                     min==1 && max==1 && !divide && filter.Reference==null &&
                     B(sa,"isSpell") && !B(sa,"isCopied"))legal=costedSpellTargets(sa,legal);
+                else if(costedModeTargets!=null && !ReferenceEquals(sa.Reference,ability.Reference) &&
+                    min==1 && max==1 && !divide && filter.Reference==null &&
+                    B(ability,"isSpell") && !B(ability,"isCopied"))legal=costedModeTargets(ability,sa,legal);
                 if(legal.Length==0)return false;
                 var target=chooseTarget!=null?chooseTarget("选择目标 · "+Label(sa),legal):
                     botTarget?chooseBotTarget!(sa,legal):Pick("target "+Label(sa),legal);
@@ -540,6 +545,7 @@ public sealed partial class HeadlessMatch
         var amount=C(sa,"getParamOrDefault","(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",g.S("MinCharmNum"),C(sa,"getParamOrDefault","(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",g.S("CharmNum"),g.S("1")));
         int min=S("forge/game/ability/AbilityUtils","calculateAmount","(Lforge/game/card/Card;Ljava/lang/String;Lforge/game/CardTraitBase;)I",C(sa,"getHostCard","()Lforge/game/card/Card;"),amount,sa).Int;
         var legal=LegalModes(offered);
+        if(costedSingleModes!=null)legal=costedSingleModes(sa,legal);
         if(legal.Length<min)return false;
         // A payable minimum-sized set suffices for ordinary additive mode costs.
         // Examine larger sets too, since a continuous effect may change their cost.

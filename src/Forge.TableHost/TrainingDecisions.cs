@@ -58,6 +58,8 @@ public sealed partial class HeadlessMatch
         chooseReductionPlan=TrainingReductionPlan;
         quoteReductionMana=TrainingReductionMana;
         costedSpellTargets=TrainingAffordableTargets;
+        costedSingleModes=TrainingSingleModes;
+        costedModeTargets=TrainingModalTargets;
         InstallManaQuotePaths();
         invalidateManaQuote=()=>{priorityManaReplacements=null;priorityHasManaModifiers=null;};
         invalidateFacePreviewManaQuote=()=>{invalidateManaQuote();Array.Clear(priorityManaSources,0,priorityManaSources.Length);};
@@ -484,7 +486,7 @@ public sealed partial class HeadlessMatch
                 return Done(g.Rt.ListOf(Select("OrderTriggers",triggers,triggers.Length,triggers.Length)));
 
             case "chooseModeForAbility":{
-                var legalModes=LegalModes(Items(a[1]));
+                var legalModes=TrainingSingleModes(a[0],LegalModes(Items(a[1])));
                 int least=a[2].Int,most=a[3].Int;
                 if(a[4].Int!=0){
                     // CharmEffect.chainAbilities sorts and clones each occurrence.

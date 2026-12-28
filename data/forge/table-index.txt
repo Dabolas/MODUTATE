@@ -1,4 +1,4 @@
-1	26dd588500c5ce2ef1c0877e9963e0b7309520aa5b2cc77a10d2680094549732	13cfe98d31183db180dc6bfe6f94133471fa76187742d76df30b40da92410fe8
+1	9637516fc1ac96cca5922d9b181f855e72124f4886cb05eb725280f4c12ffd75	24f07a1af655286f7093cecd81f4e84b9bea7cae82cf9f89fbd875f2604a93e4
 #	records/0000.json
 C	A Display of My Dark Power	23	4553
 C	A Golden Opportunity	4577	3772
@@ -30791,69 +30791,69 @@ C	Temporal Eddy	229567	1960
 C	Temporal Extortion	231528	3215
 C	Temporal Firestorm	234744	4725
 C	Temporal Fissure	239470	1843
-C	Temporal Intervention	241314	3649
-C	Temporal Isolation	244964	2551
-C	Temporal Machinations	247516	2375
-C	Temporal Manipulation	249892	1250
-C	Temporal Mastery	251143	2131
-C	Temporal Spring	253275	1713
-C	Temporal Trespass	254989	2057
-C	Temporal Tribulation	257047	5030
-C	Temporary Insanity	262078	3340
-C	Temporary Lockdown	265419	3072
-C	Temporary Truce	268492	4461
-C	Tempt with Bunnies	272954	7326
-C	Tempt with Discovery	280281	6640
-C	Tempt with Glory	286922	6706
-C	Tempt with Immortality	293629	6962
-C	Tempt with Mayhem	300592	5966
-C	Tempt with Reflections	306559	6646
-C	Tempt with Vengeance	313206	7063
-C	Tempted by the Oriq	320270	3074
-C	Tempting Contract	323345	5071
-C	Tempting Licid	328417	4580
-C	Tempting Witch	332998	3703
-C	Tempting Wurm	336702	4743
-C	Temur Ascendancy	341446	3244
-C	Temur Banner	344691	2009
-C	Temur Battle Rage	346701	3267
-C	Temur Battlecrier	349969	2425
-C	Temur Charger	352395	2634
-C	Temur Charm	355030	6082
-C	Temur Devotee	361113	1673
-C	Temur Elevator	362787	2473
-C	Temur Monument	365261	4449
-C	Temur Runemark	369711	3466
-C	Temur Sabertooth	373178	4116
-C	Temur Tawnyback	377295	2779
-C	Temur War Shaman	380075	5169
-C	Ten Wizards Mountain	385245	3832
-C	Tenacious Dead	389078	2951
-C	Tenacious Drone	392030	2448
-C	Tenacious Hunter	394479	2029
-C	Tenacious Pup	396509	7541
-C	Tenacious Tomeseeker	404051	3380
-C	Tenacious Tosk	407432	3353
-C	Tenacious Underdog	410786	2582
-C	Tenacity	413369	2406
-C	Tend the Pests	415776	2643
-C	Tend the Sprigs	418420	4108
-C	Tend to the Kiln	422529	10585
-C	Tender Wildguide	433115	2487
-C	Tenderize	435603	3255
-C	Tendershoot Dryad	438859	4031
-C	Tendo Ice Bridge	442891	2027
-C	Tendril of the Mycotyrant	444919	3483
-C	Tendrils of Agony	448403	2201
-C	Tendrils of Corruption	450605	2439
-C	Tendrils of Despair	453045	1773
-C	Teneb, the Harvester	454819	3773
-C	Tenement Crasher	458593	811
-C	Tentative Connection	459405	3386
-C	Tenth District Guard	462792	2428
-C	Tenth District Hero	465221	6003
-C	Tenth District Legionnaire	471225	3153
-C	Tenth District Veteran	474379	2412
+C	Temporal Intervention	241314	3657
+C	Temporal Isolation	244972	2551
+C	Temporal Machinations	247524	2375
+C	Temporal Manipulation	249900	1250
+C	Temporal Mastery	251151	2131
+C	Temporal Spring	253283	1713
+C	Temporal Trespass	254997	2057
+C	Temporal Tribulation	257055	5030
+C	Temporary Insanity	262086	3340
+C	Temporary Lockdown	265427	3072
+C	Temporary Truce	268500	4461
+C	Tempt with Bunnies	272962	7326
+C	Tempt with Discovery	280289	6640
+C	Tempt with Glory	286930	6706
+C	Tempt with Immortality	293637	6962
+C	Tempt with Mayhem	300600	5966
+C	Tempt with Reflections	306567	6646
+C	Tempt with Vengeance	313214	7063
+C	Tempted by the Oriq	320278	3074
+C	Tempting Contract	323353	5071
+C	Tempting Licid	328425	4580
+C	Tempting Witch	333006	3703
+C	Tempting Wurm	336710	4743
+C	Temur Ascendancy	341454	3244
+C	Temur Banner	344699	2009
+C	Temur Battle Rage	346709	3267
+C	Temur Battlecrier	349977	2425
+C	Temur Charger	352403	2634
+C	Temur Charm	355038	6082
+C	Temur Devotee	361121	1673
+C	Temur Elevator	362795	2473
+C	Temur Monument	365269	4449
+C	Temur Runemark	369719	3466
+C	Temur Sabertooth	373186	4116
+C	Temur Tawnyback	377303	2779
+C	Temur War Shaman	380083	5169
+C	Ten Wizards Mountain	385253	3832
+C	Tenacious Dead	389086	2951
+C	Tenacious Drone	392038	2448
+C	Tenacious Hunter	394487	2029
+C	Tenacious Pup	396517	7541
+C	Tenacious Tomeseeker	404059	3380
+C	Tenacious Tosk	407440	3353
+C	Tenacious Underdog	410794	2582
+C	Tenacity	413377	2406
+C	Tend the Pests	415784	2643
+C	Tend the Sprigs	418428	4108
+C	Tend to the Kiln	422537	10585
+C	Tender Wildguide	433123	2487
+C	Tenderize	435611	3255
+C	Tendershoot Dryad	438867	4031
+C	Tendo Ice Bridge	442899	2027
+C	Tendril of the Mycotyrant	444927	3483
+C	Tendrils of Agony	448411	2201
+C	Tendrils of Corruption	450613	2439
+C	Tendrils of Despair	453053	1773
+C	Teneb, the Harvester	454827	3773
+C	Tenement Crasher	458601	811
+C	Tentative Connection	459413	3386
+C	Tenth District Guard	462800	2428
+C	Tenth District Hero	465229	6003
+C	Tenth District Legionnaire	471233	3153
+C	Tenth District Veteran	474387	2412
 #	records/0231.json
 C	Tenuous Truce	23	6202
 C	Tenured Concocter	6226	3774

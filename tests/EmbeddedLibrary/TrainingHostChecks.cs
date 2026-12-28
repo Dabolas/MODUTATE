@@ -314,3 +314,36 @@ internal static class TrainingHostChecks
         return n;
     }
 }
+
+internal static class TemporalInterventionChecks
+{
+    public static void Run(Planeswalker.ForgeConsole.CardDatabase db, byte[] types, byte[] messages)
+    {
+        static string[] Forty(string land,string spell) =>
+            Enumerable.Repeat(land,20).Concat(Enumerable.Repeat(spell,20)).ToArray();
+        var a=Forty("Swamp","Temporal Intervention");
+        var b=Forty("Forest","Hill Giant");
+        for(int seat=0;seat<2;seat++)
+        {
+            bool targeted=false, resolved=false;
+            int[] Exchange(TrainingDecision d)
+            {
+                if(!resolved && d.Kind=="ChooseTargets")
+                {
+                    if(d.Seat!=seat || !d.Candidates.SequenceEqual(new[]{"seat:"+(1-seat)}))
+                        throw new InvalidOperationException("Expected opponent only: "+string.Join(",",d.Candidates));
+                    targeted=true;
+                }
+                if(targeted && d.Visible is TrainingObservation o &&
+                   o.players[seat].graveyard.Contains("Temporal Intervention") &&
+                   o.players[1-seat].graveyard.Contains("Hill Giant"))
+                    resolved=true;
+                return d.Suggested;
+            }
+            HeadlessMatch.Train(db,types,messages,seat==0?[a,b]:[b,a],89700L,seat,["external","external"],Exchange);
+            if(!targeted || !resolved)
+                throw new InvalidOperationException($"Temporal Intervention seat {seat}: target={targeted}, discard={resolved}");
+            Console.WriteLine($"Temporal Intervention seat {seat}: only seat {1-seat} legal, opposing nonland discarded.");
+        }
+    }
+}
