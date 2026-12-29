@@ -10,11 +10,47 @@ internal static class TrainingHostChecks
 
     public static void Run()
     {
+        Console.WriteLine($"Private named search: {NamedMenus()} checks passed.");
         int total = RuntimeAdapters() + TemporaryLook() + ExtraCosts() + RevealAndDraw();
         if (total != 97) throw new InvalidDataException("Incomplete training host regressions");
         Console.WriteLine($"Training host: {total} checks passed.");
         Console.WriteLine($"Private hand menus: {HandMenus()} checks passed.");
         Console.WriteLine($"Two-pile visibility: {Piles()} checks passed.");
+    }
+
+    static int NamedMenus()
+    {
+        var legal=Guard<Func<string[],JValue[],JValue[],JValue[],JValue,Func<JValue,JValue>,Func<JValue,string>,bool>>("TrainingNamedDomain");
+        int n=0;
+        void Check(string label,bool ok)
+        {
+            if(!ok)throw new InvalidDataException(label);
+            ++n;
+        }
+        var rt=new JRuntime(new JProgram());
+        var a=JValue.R(rt.String("A"));
+        var a2=JValue.R(rt.String("A2"));
+        var b=JValue.R(rt.String("B"));
+        var stale=JValue.R(rt.String("same name, other zone"));
+        string Name(JValue x)=>ReferenceEquals(x.Reference,b.Reference)?"Forest":"Plains";
+        JValue[] zone=[a,b,a2];
+        JValue[] shown=[b,a2,a];
+        bool Allowed(string[] names,JValue[] views,JValue[] offered,JValue selected)=>
+            legal(names,zone,views,offered,selected,v=>v,Name);
+        Check("named copies, arbitrary reveal order",Allowed(["Plains"],shown,[a,a2],a));
+        Check("reject absent name",!Allowed([],shown,[a,a2],a));
+        Check("reject empty name",!Allowed([""],shown,[a,a2],a));
+        Check("ambiguous source names",!Allowed(["Plains","Forest"],shown,[a,a2],a));
+        Check("unrelated named card",!Allowed(["Forest"],shown,[a,a2],a));
+        Check("filter bypass",!Allowed(["Plains"],shown,[a,b,a2],a));
+        Check("stale physical copy",!Allowed(["Plains"],shown,[a,stale],a));
+        Check("duplicate physical selection",!Allowed(["Plains"],shown,[a,a],a));
+        Check("selection outside menu",!Allowed(["Plains"],shown,[a],a2));
+        Check("absent reveal",!Allowed(["Plains"],[],[a,a2],a));
+        Check("partial reveal",!Allowed(["Plains"],[a,a2],[a,a2],a));
+        Check("stale reveal",!Allowed(["Plains"],[stale,b,a2],[a,a2],a));
+        Check("duplicate reveal",!Allowed(["Plains"],[a,b,a],[a,a2],a));
+        return n;
     }
 
     static int Piles()

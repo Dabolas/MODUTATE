@@ -179,7 +179,8 @@ public sealed partial class HeadlessMatch
                             ? g.Rt.InspectEnumName(C(ability,"getApi","()Lforge/game/ability/ApiType;"))=="Dig"
                             : a[1].Reference!=null&&Items(a[1]).Any(z=>g.Rt.InspectEnumName(z)=="Library")
                                 && Seat(a[single?7:8])==seat)
-                            : TrainingLookAtTarget(seat,ability,item,entities,domain,a);
+                            : TrainingLookAtTarget(seat,ability,item,entities,domain,a) ||
+                              (!entities && !single && TrainingNamedSearch(seat,ability,item,domain,a));
                         if(!allowed||HasFlag("NoLook")||HasFlag("Random"))
                             throw new HostDecisionGap("unverified library permission "+name);
                         if(HasFlag("NoLooking")){

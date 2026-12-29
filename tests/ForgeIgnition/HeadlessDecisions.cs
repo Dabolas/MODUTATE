@@ -207,7 +207,7 @@ public sealed partial class HeadlessMatch
         if(optional&&tape.Choose(kind+" optional",["decline","choose"])==0)return [];
         return Subset(kind,legal,Math.Min(min,legal.Length),Math.Min(max,legal.Length));
     }
-    private Func<JValue,JValue[],JValue[]>? costedSpellTargets { get;set; }
+    private Func<JValue,JValue[],int,JValue[]>? costedSpellTargets { get;set; }
     private Func<JValue,JValue[],JValue[]>? costedSingleModes { get;set; }
     private Func<JValue,JValue,JValue[],JValue[]>? costedModeTargets { get;set; }
     private bool SelectTargets(JValue ability)=>SelectTargets(ability,null,default,[]);
@@ -256,8 +256,8 @@ public sealed partial class HeadlessMatch
                         ?stackAllowed&&C(sa,"canTargetSpellAbility","(Lforge/game/spellability/SpellAbility;)Z",c).Int!=0
                         :C(sa,"canTarget","(Lforge/game/GameObject;)Z",c).Int!=0)).ToArray();
                 if(costedSpellTargets is not null && ReferenceEquals(sa.Reference,ability.Reference) &&
-                    min==1 && max==1 && !divide && filter.Reference==null &&
-                    B(sa,"isSpell") && !B(sa,"isCopied"))legal=costedSpellTargets(sa,legal);
+                    min==max && min is 1 or 2 && !divide && filter.Reference==null &&
+                    B(sa,"isSpell") && !B(sa,"isCopied"))legal=costedSpellTargets(sa,legal,count-i);
                 else if(costedModeTargets!=null && !ReferenceEquals(sa.Reference,ability.Reference) &&
                     min==1 && max==1 && !divide && filter.Reference==null &&
                     B(ability,"isSpell") && !B(ability,"isCopied"))legal=costedModeTargets(ability,sa,legal);

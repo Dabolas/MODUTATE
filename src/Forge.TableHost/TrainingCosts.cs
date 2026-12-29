@@ -71,7 +71,8 @@ public sealed partial class HeadlessMatch
 
     // A target-sensitive raise must be priced twice: while offering the
     // spell and while presenting its real targets. Keep cheap alternatives.
-    JValue[] TrainingAffordableTargets(JValue spell,JValue[] options)=>TrainingTargetQuote(spell,spell,options);
+    JValue[] TrainingAffordableTargets(JValue spell,JValue[] options,int remaining)=>
+        TrainingTargetQuote(spell,spell,options,remaining);
 
     // A modal spell prices the root spell, but its chosen mode owns the targets.
     // Probe only a single non-repeated mode. Other modal chains retain their normal quote.
@@ -101,7 +102,7 @@ public sealed partial class HeadlessMatch
         return checkingActions?Filter():CastingProbe(Filter);
     }
 
-    JValue[] TrainingTargetQuote(JValue spell,JValue targetOwner,JValue[] options)
+    JValue[] TrainingTargetQuote(JValue spell,JValue targetOwner,JValue[] options,int remaining=1)
     {
         var host=C(spell,"getHostCard","()"+BotCard);
         bool TargetRaise(JValue source)=>Items(C(source,"getStaticAbilities","()Lforge/util/collect/FCollectionView;")).Any(s=>
@@ -113,15 +114,25 @@ public sealed partial class HeadlessMatch
         int seat=Seat(C(spell,"getActivatingPlayer","()"+BotPlayer));
         if(seat is <0 or >1)throw new HostDecisionGap("missing payer for costed targets");
         var targets=C(targetOwner,"getTargets","()Lforge/game/spellability/TargetChoices;");
-        bool Fund(JValue candidate){
+        bool Fund(JValue candidate,int left){
             if(C(targets,"add","(Lforge/game/GameObject;)Z",candidate).Int==0)return false;
-            try{return CanFundVariant(spell,seat);}
+            try{
+                // For a fixed pair the first target needs an affordable legal
+                // completion. Quote the entire pair, including both surcharges,
+                // and leave the real target selection to the player.
+                if(left==1)return CanFundVariant(spell,seat);
+                return options.Any(next=>!ReferenceEquals(candidate.Reference,next.Reference) &&
+                    (g.Rt.IsInstance(next.Reference!,"forge/game/spellability/SpellAbility")
+                        ?C(targetOwner,"canTargetSpellAbility","(Lforge/game/spellability/SpellAbility;)Z",next)
+                        :C(targetOwner,"canTarget","(Lforge/game/GameObject;)Z",next)).Int!=0 &&
+                    Fund(next,left-1));
+            }
             finally{
                 if(C(targets,"remove","(Ljava/lang/Object;)Z",candidate).Int==0)
                     throw new HostDecisionGap("costed target rollback failed");
             }
         }
-        JValue[] Quote()=>options.Where(Fund).ToArray();
+        JValue[] Quote()=>options.Where(c=>Fund(c,remaining)).ToArray();
         return checkingActions?Quote():CastingProbe(Quote);
     }
 
