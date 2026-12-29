@@ -106,7 +106,6 @@ public sealed partial class HeadlessMatch {
         return S("forge/game/cost/PaymentDecision","card","(Ljava/lang/Iterable;)Lforge/game/cost/PaymentDecision;",Cards(chosen));
     }
     private Func<int,KeyValuePair<JValue,JValue>[][],KeyValuePair<JValue,JValue>[]>? chooseReductionPlan {get;set;}
-    private Func<JValue,JValue,int,IEnumerable<KeyValuePair<JValue,JValue>>,bool>? quoteReductionMana {get;set;}
     private JValue ChooseTapReduction(JValue[] args,int seat)
     {
         var sa=args[0];var mana=args[1];bool colored=args[4].Int!=0&&args[3].Int==0;
@@ -124,7 +123,7 @@ public sealed partial class HeadlessMatch {
             if(plans.Count>=64)return;
             if(++nodes>8192)throw new HostDecisionGap("Convoke/improvise payment search exceeds 8192 states");
             if(index==offered.Length||selected.Count==maximum||B(due,"isPaid"))
-            {if(quoteReductionMana?.Invoke(due,sa,seat,selected)??CanFund(due))plans.Add(selected.ToArray());return;}
+            {if(CanFund(due))plans.Add(selected.ToArray());return;}
             var card=offered[index];int mask=C(C(card,"getColor","()Lforge/card/ColorSet;"),"getColor","()B").Int;
             var shards=Items(C(due,"getUnpaidShards","()Ljava/util/List;")).GroupBy(s=>g.Rt.InspectEnumName(s)).Select(group=>group.First()).ToArray();
             if(colored&&shards.Any(shard=>B(shard,"isOr2Generic")))throw new HostDecisionGap("Two-generic hybrid convoke allocation requires its separate payment policy");

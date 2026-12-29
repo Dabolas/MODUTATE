@@ -7,8 +7,6 @@ public sealed partial class HeadlessMatch
 {
     private Func<JValue,JValue,JValue[],int,JValue[]?>? chooseSacrificeCost;
 
-    private Func<JValue,string[],int>? chooseForageMode;
-
     // Pinned CostForage.canPay (M6353). The VM owns doListPayment (M6357),
     // including replacement effects, zone events and the Forage trigger. This
     // visitor only selects one permitted payment set. Never mix the two zones.
@@ -32,7 +30,7 @@ public sealed partial class HeadlessMatch
         if(modes.Count==0)throw new HostDecisionGap("CostForage inconsistent payable domain");
         if(effect)modes.Add(("forage:decline",default,0));
         string[] labels=modes.Select(m=>m.Label).ToArray();
-        int index=chooseForageMode?.Invoke(payer,labels)??tape.Choose("forage payment",labels);
+        int index=tape.Choose("forage payment",labels);
         var mode=modes[index];
         if(mode.Count==0)return default;
         var ctrl=C(payer,"getController","()Lforge/game/player/PlayerController;");
@@ -48,13 +46,10 @@ public sealed partial class HeadlessMatch
         return S("forge/game/cost/PaymentDecision","card","(Ljava/lang/Iterable;)Lforge/game/cost/PaymentDecision;",chosen);
     }
 
-    private Func<JValue,JValue,JValue,JValue[],bool>? acceptDrawPayment;
     private JValue DrawCostDecision(JValue cost,JValue ability,JValue payer,bool effect)
     {
         var players=C(cost,"getPotentialPlayers","(Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Lforge/game/player/PlayerCollection;",payer,ability);
-        var recipients=Items(players);
-        if(recipients.Length==0 || (effect && !(acceptDrawPayment?.Invoke(cost,ability,payer,recipients)
-            ?? AcceptOptionalCost("optional draw cost"))))return default;
+        if(Items(players).Length==0 || (effect&&!AcceptOptionalCost("optional draw cost")))return default;
         var decision=S("forge/game/cost/PaymentDecision","players","(Ljava/util/List;)Lforge/game/cost/PaymentDecision;",players);
         g.Rt.PutField(decision,"forge/game/cost/PaymentDecision","c","I",C(cost,"getAbilityAmount","(Lforge/game/spellability/SpellAbility;)I",ability));
         return decision;

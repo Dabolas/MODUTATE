@@ -464,9 +464,6 @@ public sealed partial class HeadlessMatch
         foreach(var group in sources??BattlefieldMana(seat)){
             var options=new List<ManaOption>();
             foreach(var option in group){
-                if(trainingReservedTaps!=null &&
-                   ((option.Card.Reference!=null && trainingReservedTaps.Contains(option.Card.Reference)) ||
-                    (option.TapPartner.Reference!=null && trainingReservedTaps.Contains(option.TapPartner.Reference))))continue;
                 bool own=ReferenceEquals(option.Card.Reference,host.Reference);
                 if(tapsSource&&(own||ReferenceEquals(option.TapPartner.Reference,host.Reference)))continue;
                 if(own&&option.Sacrifice&&cost.Reference!=null&&
@@ -527,7 +524,7 @@ public sealed partial class HeadlessMatch
         }
         var payer=g.Players[seat];
         var pool=g.ManaPool(seat);
-        int availableLife=Math.Max(0,g.Life(seat)-(training==null&&seat>0?1:0));
+        int availableLife=Math.Max(0,g.Life(seat)-(seat>0?1:0));
         var host=C(spell,"getHostCard","()Lforge/game/card/Card;");
         bool preferOtherSources=B(spell,"isActivatedAbility")&&!B(spell,"isManaAbility")&&B(host,"isLand");
         int hostId=preferOtherSources?C(host,"getId","()I").Int:-1;
