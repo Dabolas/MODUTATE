@@ -19,6 +19,7 @@ var regressions=new Dictionary<string,Action<string,Action<bool,string>>>(String
     ["outcome-boundaries"]=(project,check)=>HeadlessMatch.OutcomeRegression(project,check,
         args.SingleOrDefault(s=>s.StartsWith("--outcome-seed=",StringComparison.Ordinal)) is string option
             ?long.Parse(option["--outcome-seed=".Length..]):null),
+    ["play-effect-discard"]=HeadlessMatch.PlayEffectDiscardRegression,
     ["casting-delve"]=HeadlessMatch.CastingDelveRegression,
     ["casting-modes"]=HeadlessMatch.CastingModesRegression,
     ["assist-payment"]=HeadlessMatch.AssistPaymentRegression,

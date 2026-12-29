@@ -143,7 +143,11 @@ public sealed partial class HeadlessMatch
             if(!SelectTargets(sa))throw new HostDecisionGap("Mandatory trigger has no selected legal targets: "+Label(sa));Enqueue(sa);}return default;});
         Bind("playSpellAbilityNoStack",(ctrl,a)=>{if(input.Version>=3){S("forge/game/player/PlaySpellAbility","playSpellAbilityNoStack","(Lforge/game/player/PlayerController;Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;Z)Z",ctrl,g.Players[ControllerSeat(ctrl)],a[0],JValue.I(a[1].Int==0?1:0));return default;}if(a[1].Int!=0&&!SelectTargets(a[0]))throw new HostDecisionGap("No-stack effect targets");S("forge/game/ability/AbilityUtils","resolve","(Lforge/game/spellability/SpellAbility;)V",a[0]);return default;});
         Bind("playTrigger",(ctrl,a)=>{if(input.Version>=3)return S("forge/game/player/PlaySpellAbility","playSpellAbilityNoStack","(Lforge/game/player/PlayerController;Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;Z)Z",ctrl,g.Players[ControllerSeat(ctrl)],a[1],JValue.I(0));if(!SelectTargets(a[1]))throw new HostDecisionGap("Static trigger targets");C(a[1],"resolve","()V");return JValue.I(1);});
-        Bind("playSaFromPlayEffect",(ctrl,a)=>S("forge/game/player/PlaySpellAbility","playSpellAbility","(Lforge/game/player/PlayerController;Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Z",ctrl,g.Players[ControllerSeat(ctrl)],a[0]));
+        Bind("playSaFromPlayEffect",(ctrl,a)=>{
+            var player=g.Players[ControllerSeat(ctrl)];
+            if(PlayEffectDiscardBlocked(a[0],player))return JValue.I(0);
+            return S("forge/game/player/PlaySpellAbility","playSpellAbility","(Lforge/game/player/PlayerController;Lforge/game/player/Player;Lforge/game/spellability/SpellAbility;)Z",ctrl,player,a[0]);
+        });
         Bind("chooseTargetsFor",(ctrl,a)=>JValue.I(SelectTargetsForCast(a[0],ControllerSeat(ctrl))?1:0));
         Bind("chooseNewTargetsFor",(ctrl,a)=>{
             var sa=a[0];var old=C(sa,"getTargets","()Lforge/game/spellability/TargetChoices;");
@@ -514,6 +518,23 @@ public sealed partial class HeadlessMatch
                 invalidateFacePreviewManaQuote?.Invoke();
             }
         }
+    }
+    // PlayEffect replaces the printed cost *after* asking for the face.
+    // At this boundary a required discard can be impossible even for the
+    // no-gift variant. Return Forge's "not cast" result before opening any
+    // optional-cost menu. Query the adjusted discard itself, not mana or
+    // other costs which can depend on later target and mode choices.
+    private bool PlayEffectDiscardBlocked(JValue sa,JValue player)
+    {
+        bool Discard(JValue p)=>g.Rt.IsInstance(p.Reference!,"forge/game/cost/CostDiscard");
+        var cost=C(sa,"getPayCosts","()Lforge/game/cost/Cost;");
+        if(cost.Reference==null||!Items(C(cost,"getCostParts","()Ljava/util/List;")).Any(Discard))return false;
+        var host=C(sa,"getHostCard","()Lforge/game/card/Card;");
+        var probe=C(sa,"copy","(Lforge/game/card/Card;Z)Lforge/game/spellability/SpellAbility;",host,JValue.I(1));
+        var adjusted=S("forge/game/cost/CostAdjustment","adjust","(Lforge/game/cost/Cost;Lforge/game/spellability/SpellAbility;Z)Lforge/game/cost/Cost;",
+            C(probe,"getPayCosts","()Lforge/game/cost/Cost;"),probe,JValue.I(0));
+        return Items(C(adjusted,"getCostParts","()Ljava/util/List;"))
+            .Any(p=>Discard(p)&&!CanPayPart(p,probe,player,false));
     }
     private bool CanFundVariant(JValue sa,int seat)
     {
